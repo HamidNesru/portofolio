@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLang } from "./lang";
 
 // "Center of Educational Excellence" — public home page, above the Digital Library.
 // Image: put boss.jpg in client/public (served as /boss.jpg).
@@ -9,12 +10,14 @@ const TURN = 1900;         // ms the page takes to turn
 
 const ACHIEVEMENT_CSS = `
 .excel-section { padding:64px clamp(18px,5vw,76px) 56px; background:linear-gradient(180deg,#080909,#0d0f0e); }
-.excel-card { display:grid; grid-template-columns:minmax(230px,340px) 1fr; max-width:1180px; margin:0 auto; overflow:hidden;
+.excel-card { display:grid; grid-template-columns:minmax(250px,38%) 1fr; max-width:1180px; margin:0 auto; overflow:hidden;
   position:relative; border-radius:18px; background:radial-gradient(ellipse at 70% 40%,rgba(217,180,91,.16),transparent 60%),#0a0b0a;
   box-shadow:0 24px 80px rgba(0,0,0,.55),0 0 45px rgba(217,180,91,.08); }
-.excel-photo { padding:clamp(14px,2vw,24px); display:flex; align-items:center; justify-content:center; }
-.led-frame { position:relative; width:100%; border-radius:14px; padding:8px; background:#050606; }
-.led-frame img { display:block; width:100%; height:auto; max-height:600px; object-fit:contain; border-radius:8px; }
+.excel-photo { padding:clamp(14px,2vw,24px); display:flex; }
+.led-frame { position:relative; flex:1; min-height:360px; border-radius:14px; padding:8px; background:#050606; overflow:hidden; }
+.led-frame .bgimg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; filter:blur(22px) brightness(.4); transform:scale(1.25); }
+.led-frame .fgimg { position:absolute; inset:8px; width:calc(100% - 16px); height:calc(100% - 16px); object-fit:contain; border-radius:8px; }
+@media(max-width:900px){ .led-frame { min-height:0; aspect-ratio:4/5; max-height:560px; } }
 @property --a { syntax:'<angle>'; initial-value:0deg; inherits:false; }
 .led, .led-frame { box-shadow:0 0 0 1px rgba(255,210,100,.75),0 0 12px rgba(255,200,80,.65),0 0 30px rgba(255,190,60,.35),inset 0 0 14px rgba(255,200,80,.28); animation:ledPulse 3.2s ease-in-out infinite; }
 .led::before, .led-frame::before { content:""; position:absolute; inset:0; border-radius:inherit; padding:3px; pointer-events:none; z-index:4;
@@ -127,48 +130,51 @@ const Page = ({ side, children, num }: { side: "l" | "r"; children: React.ReactN
   <div className={`page ${side}`}><i className="pg-frame" />{children}<div className="pg-num">— {num} —</div></div>
 );
 
-const L1 = () => (
+const Lines = ({ text }: { text: string }) => <>{text.split("\n").map((x, i) => <span key={i}>{i > 0 && <br />}{x}</span>)}</>;
+
+const L1 = () => { const { t } = useLang(); return (
   <Page side="l" num="I"><div className="pg-center">
-    <div className="pg-eyebrow">PRESTIGIOUS YOUTH ACADEMY</div>
+    <div className="pg-eyebrow">{t.school}</div>
     <div className="pg-orn"><i />◆<i /></div>
-    <h2 className="pg-title"><em>Recognized as a</em>Center of Educational Excellence</h2>
+    <h2 className="pg-title"><em>{t.recognizedAs}</em>{t.centerTitle}</h2>
     <div className="pg-orn"><i />◆<i /></div>
-    <div className="pg-campus"><span>6 CAMPUSES</span><span>BOLE</span><span>BOLE MICHAEL</span><span>BOLE RWANDA</span></div>
+    <div className="pg-campus"><span>{t.campuses6}</span><span>{t.bole}</span><span>{t.boleMichael}</span><span>{t.boleRwanda}</span></div>
   </div></Page>
-);
-const R1 = () => (
+); };
+const R1 = () => { const { t } = useLang(); return (
   <Page side="r" num="II"><div className="pg-center">
-    <h3 className="pg-h">A Journey of Success</h3>
-    <p className="pg-p cap">Prestigious Youth Academy has grown into a family of six campuses across Bole, Bole Michael and Bole Rwanda, bringing the same standard of learning, discipline and care to every child.</p>
-    <p className="pg-p">Year after year, families have placed their trust in us. That trust has been earned through steady, result‑oriented teaching, where every learner is guided, measured and supported to achieve real academic success.</p>
-    <p className="pg-p">Trusted by the community, recognized for results — this is the story we continue to write with every student who walks through our doors.</p>
+    <h3 className="pg-h">{t.journeyH}</h3>
+    <p className="pg-p cap">{t.journey1}</p>
+    <p className="pg-p">{t.journey2}</p>
+    <p className="pg-p">{t.journey3}</p>
   </div></Page>
-);
-const L2 = () => (
+); };
+const L2 = () => { const { t } = useLang(); return (
   <Page side="l" num="III"><div className="pg-center">
-    <div className="pg-eyebrow">ONE SCHOOL • ONE STANDARD</div>
+    <div className="pg-eyebrow">{t.oneSchool}</div>
     <div className="pg-orn"><i />◆<i /></div>
-    <h3 className="pg-title" style={{ fontSize: "clamp(20px,2.3vw,28px)" }}>Six Campuses,<br />One Standard</h3>
+    <h3 className="pg-title" style={{ fontSize: "clamp(20px,2.3vw,28px)" }}><Lines text={t.sixCampuses} /></h3>
     <ul className="pg-list">
-      <li>Bole <span>◆</span></li>
-      <li>Bole Michael <span>◆</span></li>
-      <li>Bole Rwanda <span>◆</span></li>
+      <li>{t.bole} <span>◆</span></li>
+      <li>{t.boleMichael} <span>◆</span></li>
+      <li>{t.boleRwanda} <span>◆</span></li>
     </ul>
   </div></Page>
-);
-const R2 = () => (
+); };
+const R2 = () => { const { t } = useLang(); return (
   <Page side="r" num="IV"><div className="pg-center">
     <div className="pg-orn" style={{ marginTop: 0 }}><i />◆<i /></div>
-    <p className="pg-quote">“Trusted by the community,<br />proven by results.”</p>
+    <p className="pg-quote"><Lines text={t.quote} /></p>
     <div className="pg-orn"><i />◆<i /></div>
-    <p className="pg-p" style={{ textAlign: "center" }}>Our reputation is built on results. Careful teaching, regular assessment and close attention to every learner help our students succeed today and prepare for tomorrow.</p>
-    <div className="pg-eyebrow" style={{ marginTop: 8 }}>PRESTIGIOUS YOUTH ACADEMY</div>
+    <p className="pg-p" style={{ textAlign: "center" }}>{t.reputation}</p>
+    <div className="pg-eyebrow" style={{ marginTop: 8 }}>{t.school}</div>
   </div></Page>
-);
+); };
 
 type Phase = "one" | "fwd" | "two" | "back";
 
 export default function AchievementCard() {
+  const { t } = useLang();
   const [phase, setPhase] = useState<Phase>("one");
   const [hover, setHover] = useState(false); // mouse on the book = stay on this page so it can be read
 
@@ -191,11 +197,11 @@ export default function AchievementCard() {
     <section className="excel-section" id="achieving-excellence">
       <style>{ACHIEVEMENT_CSS}</style>
       <div className="excel-card led">
-        <div className="excel-photo"><div className="led-frame"><img src="/boss.jpg" alt="Center of educational excellence" loading="lazy" /></div></div>
+        <div className="excel-photo"><div className="led-frame"><img className="bgimg" src="/boss.jpg" alt="" aria-hidden="true" /><img className="fgimg" src="/boss.jpg" alt="Center of educational excellence" loading="lazy" /></div></div>
         <div className="excel-stage">
           <div className="bk-cover">
             {/* desktop / tablet: the page really turns */}
-            <div className="bk-wrap" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} onClick={turn} role="button" aria-label="Turn the page">
+            <div className="bk-wrap" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} onClick={turn} role="button" aria-label={t.turnLabel}>
               <div className="bk-floor" />
               <div className="book">
                 <div className="cell"><L1 /><div className="ghost"><L2 /></div></div>
@@ -205,7 +211,7 @@ export default function AchievementCard() {
                   <div className="face back"><L2 /><div className="shade" /></div>
                 </div>
               </div>
-              <div className="bk-hint">CLICK TO TURN THE PAGE</div>
+              <div className="bk-hint">{t.turnHint}</div>
             </div>
             {/* phones: the spread softly changes */}
             <div className="bk-m" key={second ? "s2" : "s1"} onClick={() => setPhase(second ? "one" : "two")}>
