@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Printer, RefreshCw, CheckCircle2, Clock3, AlertCircle } from "lucide-react";
+import { Printer, RefreshCw, CheckCircle2, Clock3 } from "lucide-react";
 import { supabase } from "./supabase";
 
 type Section = { id: string; grade: number; section_name: string; academic_year_id: string };
@@ -7,7 +7,6 @@ type Subject = { id: string; name: string; grade: number };
 type Student = { id: string; first_name: string; middle_name: string | null; last_name: string; admission_number: string | null };
 type Assignment = { section_id: string; subject_id: string; section?: Section; subject?: Subject };
 type Result = { id: string; student_id: string; section_id: string; subject_id: string; assessment_name: string; score: number; max_score: number; status: string };
-const ASSESSMENTS = ["Worksheet 1", "Test 1", "Worksheet 2", "Test 2", "Worksheet 3", "Mid Exam", "Worksheet 4", "Final Exam"];
 const gold = "#e4c477";
 const panel: React.CSSProperties = { background: "linear-gradient(145deg,#151714,#101210)", border: "1px solid rgba(217,180,91,.22)", borderRadius: 12, padding: 20, color: "#f3eddf" };
 
@@ -46,30 +45,29 @@ export default function AdminRosterPanel({ academicYearId }: { academicYearId: s
       if (secs.length && !secs.some(s => s.grade === grade)) setGrade(secs[0].grade);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not load roster records."); }
     finally { setLoading(false); }
-  }, [academicYearId]);
+  }, [academicYearId, grade]);
   useEffect(() => { void load(); }, [load]);
 
   const gradeSections = useMemo(() => sections.filter(s => s.grade === grade), [sections, grade]);
   const subjectsFor = (sectionId: string) => assignments.filter(a => a.section_id === sectionId && a.subject).sort((a,b) => (a.subject?.name || "").localeCompare(b.subject?.name || ""));
-  const resultFor = (studentId: string, subjectId: string) => results.filter(r => r.student_id === studentId && r.subject_id === subjectId);
-  const scoreFor = (studentId: string, subjectId: string) => {
-    const rows = resultFor(studentId, subjectId);
-    const submitted = ASSESSMENTS.every(name => rows.some(r => r.assessment_name === name && r.status === "submitted"));
-    if (!submitted) return null;
-    return rows.filter(r => ASSESSMENTS.includes(r.assessment_name)).reduce((sum,r) => sum + Number(r.score || 0), 0);
+  const resultFor = (studentId: string, sectionId: string, subjectId: string) => results.filter(r => r.student_id === studentId && r.section_id === sectionId && r.subject_id === subjectId);
+  // The roster converts all submitted assessment marks for a subject to a percentage out of 100.
+  const scoreFor = (studentId: string, sectionId: string, subjectId: string) => {
+    const rows = resultFor(studentId, sectionId, subjectId);
+    if (!rows.length || rows.some(r => r.status !== "submitted")) return null;
+    const earned = rows.reduce((sum, r) => sum + Number(r.score || 0), 0);
+    const possible = rows.reduce((sum, r) => sum + Number(r.max_score || 0), 0);
+    return possible > 0 ? earned / possible * 100 : null;
   };
   const readiness = (section: Section) => {
     const roster = studentsBySection[section.id] || [];
     const subs = subjectsFor(section.id);
     const expected = roster.length * subs.length;
-    const complete = roster.reduce((count, st) => count + subs.filter(a => scoreFor(st.id, a.subject_id) !== null).length, 0);
+    const complete = roster.reduce((count, st) => count + subs.filter(a => scoreFor(st.id, section.id, a.subject_id) !== null).length, 0);
     return { roster: roster.length, subjects: subs.length, expected, complete, ready: expected > 0 && complete === expected };
   };
-  const sectionForPrint = (section: Section) => {
-    setSelectedSection(section.id);
-    setTimeout(() => window.print(), 100);
-  };
-  const printAll = () => { setSelectedSection(null); setTimeout(() => window.print(), 100); };
+  const sectionForPrint = (section: Section) => { setSelectedSection(section.id); window.setTimeout(() => window.print(), 150); };
+  const printAll = () => { setSelectedSection(null); window.setTimeout(() => window.print(), 150); };
   const printable = selectedSection ? sections.filter(s => s.id === selectedSection) : gradeSections;
 
   return <div style={{ display: "grid", gap: 18, color: "#f3eddf" }}>
@@ -77,7 +75,7 @@ export default function AdminRosterPanel({ academicYearId }: { academicYearId: s
     <section className="no-print" style={panel}>
       <div style={{ color: gold, fontSize: 10, letterSpacing: 2, fontWeight: 800 }}>ACADEMIC RECORDS • ADMINISTRATOR</div>
       <h1 style={{ fontFamily: "Georgia,serif", color: "#f0d68d", margin: "8px 0" }}>Class Roster Generator</h1>
-      <p style={{ color: "#a5a59b", fontSize: 12, lineHeight: 1.7, margin: 0 }}>Review teacher submissions by section. Once every assigned subject has all eight assessment components submitted for every enrolled student, print the complete section roster with each subject total out of 100.</p>
+      <p style={{ color: "#a5a59b", fontSize: 12, lineHeight: 1.7, margin: 0 }}>Review teacher submissions by section. Every enrolled student must have submitted results for every subject assigned to the section before its official roster can be printed. Subject totals are normalized to 100.</p>
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", marginTop: 18 }}>
         <label style={{ color: gold, fontSize: 10, fontWeight: 800 }}>SELECT GRADE</label>
         <select value={grade} onChange={e => { setGrade(Number(e.target.value)); setSelectedSection(null); }} style={{ background: "#090b09", color: "#f4dfa0", border: "1px solid #5b4b2b", borderRadius: 7, padding: "10px 13px" }}>{Array.from(new Set(sections.map(s => s.grade))).sort((a,b)=>a-b).map(g => <option key={g} value={g}>Grade {g}</option>)}</select>
@@ -88,22 +86,20 @@ export default function AdminRosterPanel({ academicYearId }: { academicYearId: s
     {error && <div className="no-print" style={{ ...panel, color: "#ffb6ae", borderColor: "#8e3737" }}>{error}</div>}
     {loading ? <div className="no-print" style={panel}>Loading class sections and submitted results…</div> : <div className="no-print" style={{ display: "grid", gap: 12 }}>
       {gradeSections.map(section => {
-        const status = readiness(section);
-        const subs = subjectsFor(section.id);
+        const status = readiness(section); const subs = subjectsFor(section.id);
         return <section key={section.id} style={{ ...panel, display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 15, alignItems: "center" }}>
-          <div><div style={{ color: gold, fontSize: 10, letterSpacing: 1.5, fontWeight: 800 }}>GRADE {section.grade} • SECTION {section.section_name}</div><h3 style={{ margin: "7px 0", fontFamily: "Georgia,serif", fontSize: 21 }}>Section {section.section_name} Roster</h3><div style={{ color: "#a4a49a", fontSize: 11 }}>{status.roster} students • {subs.length} assigned subjects • {status.complete}/{status.expected} student-subject results submitted</div><div style={{ display: "flex", gap: 7, flexWrap: "wrap", marginTop: 10 }}>{subs.map(a => { const subjectRows = results.filter(r => r.section_id === section.id && r.subject_id === a.subject_id); const done = (studentsBySection[section.id] || []).filter(st => scoreFor(st.id, a.subject_id) !== null).length; return <span key={a.subject_id} style={{ border: "1px solid #51472e", borderRadius: 99, padding: "5px 9px", fontSize: 9, color: done === status.roster && status.roster ? "#a9e6bd" : "#d6bd7d" }}>{a.subject?.name}: {done}/{status.roster} submitted</span>; })}</div></div>
+          <div><div style={{ color: gold, fontSize: 10, letterSpacing: 1.5, fontWeight: 800 }}>GRADE {section.grade} • SECTION {section.section_name}</div><h3 style={{ margin: "7px 0", fontFamily: "Georgia,serif", fontSize: 21 }}>Section {section.section_name} Roster</h3><div style={{ color: "#a4a49a", fontSize: 11 }}>{status.roster} students • {subs.length} assigned subjects • {status.complete}/{status.expected} student-subject results submitted</div><div style={{ display: "flex", gap: 7, flexWrap: "wrap", marginTop: 10 }}>{subs.map(a => { const done = (studentsBySection[section.id] || []).filter(st => scoreFor(st.id, section.id, a.subject_id) !== null).length; return <span key={a.subject_id} style={{ border: "1px solid #51472e", borderRadius: 99, padding: "5px 9px", fontSize: 9, color: done === status.roster && status.roster ? "#a9e6bd" : "#d6bd7d" }}>{a.subject?.name}: {done}/{status.roster} submitted</span>; })}</div></div>
           <div style={{ textAlign: "right" }}><div style={{ color: status.ready ? "#a9e6bd" : "#e7bd73", fontSize: 10, fontWeight: 900, marginBottom: 10, display: "flex", alignItems: "center", gap: 6, justifyContent: "flex-end" }}>{status.ready ? <CheckCircle2 size={15}/> : <Clock3 size={15}/>} {status.ready ? "READY TO PRINT" : "AWAITING RESULTS"}</div><button disabled={!status.ready} onClick={() => sectionForPrint(section)} style={{ background: status.ready ? "linear-gradient(110deg,#f2d98d,#c49a43)" : "#292a25", color: status.ready ? "#171208" : "#777", border: "1px solid #6a572d", borderRadius: 7, padding: "11px 15px", fontWeight: 900, display: "inline-flex", gap: 7, alignItems: "center", cursor: status.ready ? "pointer" : "not-allowed" }}><Printer size={14}/> PRINT SECTION</button></div>
         </section>;
       })}
       {!gradeSections.length && <section style={panel}>No sections are configured for Grade {grade} in the current academic year.</section>}
     </div>}
     <div id="pya-roster-print">{printable.map(section => {
-      const roster = studentsBySection[section.id] || [];
-      const subs = subjectsFor(section.id);
+      const roster = studentsBySection[section.id] || []; const subs = subjectsFor(section.id);
       return <div className="print-roster" key={section.id}>
         <h1>PRESTIGIOUS YOUTH ACADEMY</h1><h2>OFFICIAL STUDENT ACADEMIC ROSTER</h2><p style={{ textAlign: "center", fontSize: 11 }}>Academic Year 2026 / 2027 • Grade {section.grade} • Section {section.section_name}</p>
         <table><thead><tr><th>No.</th><th>Student Name</th><th>Admission No.</th>{subs.map(a => <th key={a.subject_id}>{a.subject?.name}<br/>/100</th>)}<th>GRAND TOTAL</th><th>AVERAGE</th></tr></thead>
-          <tbody>{roster.map((st,i) => { const scores = subs.map(a => scoreFor(st.id,a.subject_id)); const total = scores.every(v => v !== null) ? (scores as number[]).reduce((a,b)=>a+b,0) : null; const avg = total !== null && subs.length ? total/subs.length : null; return <tr key={st.id}><td>{i+1}</td><td>{`${st.first_name} ${st.middle_name || ""} ${st.last_name}`.replace(/\s+/g," ").trim()}</td><td>{st.admission_number || "—"}</td>{scores.map((v,j)=><td key={j}>{v === null ? "—" : v.toFixed(1)}</td>)}<td>{total === null ? "—" : total.toFixed(1)}</td><td>{avg === null ? "—" : avg.toFixed(1)}</td></tr>; })}</tbody></table>
+          <tbody>{roster.map((st,i) => { const scores = subs.map(a => scoreFor(st.id, section.id, a.subject_id)); const total = scores.every(v => v !== null) ? (scores as number[]).reduce((a,b)=>a+b,0) : null; const avg = total !== null && subs.length ? total/subs.length : null; return <tr key={st.id}><td>{i+1}</td><td>{`${st.first_name} ${st.middle_name || ""} ${st.last_name}`.replace(/\s+/g," ").trim()}</td><td>{st.admission_number || "—"}</td>{scores.map((v,j)=><td key={j}>{v === null ? "—" : v.toFixed(1)}</td>)}<td>{total === null ? "—" : total.toFixed(1)}</td><td>{avg === null ? "—" : avg.toFixed(1)}</td></tr>; })}</tbody></table>
         <div className="signature"><span>Class Teacher: ____________________</span><span>Academic Director: ____________________</span><span>Date: ______________</span></div>
       </div>;
     })}</div>
