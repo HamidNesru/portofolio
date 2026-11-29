@@ -65,13 +65,14 @@ export default function SchoolCommunication({ mode, profile = null, onRequestLog
 
   useEffect(() => {
     void load();
-    if (mode === "landing" || !supabase) return;
-    const channel = supabase.channel(`pya-comms-${mode}`)
+    const client = supabase;
+    if (mode === "landing" || !client) return;
+    const channel = client.channel(`pya-comms-${mode}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "school_announcements" }, () => void load())
       .on("postgres_changes", { event: "*", schema: "public", table: "school_parent_messages" }, () => {
         if (mode === "admin") void load();
       }).subscribe();
-    return () => { void supabase.removeChannel(channel); };
+    return () => { void client.removeChannel(channel); };
   }, [load, mode]);
 
   const publish = async (event: React.FormEvent) => {
