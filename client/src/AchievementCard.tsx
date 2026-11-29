@@ -7,10 +7,20 @@ const ACHIEVEMENT_CSS = `
   box-shadow:0 24px 80px rgba(0,0,0,.55),0 0 45px rgba(217,180,91,.08); }
 .excel-photo { position:relative; background:#050606; display:flex; align-items:center; justify-content:center; }
 .excel-photo img { display:block; width:100%; height:auto; max-height:560px; object-fit:contain; }
-.excel-body { padding:clamp(28px,4vw,56px); display:flex; flex-direction:column; justify-content:center; }
-.excel-line { width:64px; height:2px; background:linear-gradient(90deg,#d9b45b,#f5df9a); margin:16px 0 20px; }
-.excel-title { font-family:'Playfair Display',Georgia,serif; font-size:clamp(28px,4vw,46px); line-height:1.15; margin:12px 0 0; }
-.excel-copy { color:#b8b7ad; font-size:14px; line-height:1.9; margin:0; max-width:520px; }
+.excel-body { position:relative; display:flex; align-items:center; justify-content:center; text-align:center; padding:clamp(34px,4.5vw,64px); overflow:hidden;
+  background:
+    repeating-linear-gradient(115deg,rgba(255,255,255,.05) 0 1px,transparent 1px 5px),
+    linear-gradient(135deg,#8a6a22 0%,#caa13f 18%,#f6e3a1 34%,#d9b45b 50%,#a47a2a 68%,#e9cd7e 84%,#9c7326 100%); }
+.excel-body::before { content:""; position:absolute; inset:16px; border:1px solid rgba(20,14,2,.75); pointer-events:none; }
+.excel-body::after { content:""; position:absolute; inset:23px; border:1px solid rgba(20,14,2,.32); pointer-events:none; }
+.excel-corner { position:absolute; width:20px; height:20px; border:2px solid #120d02; z-index:2; }
+.excel-corner.tl { top:12px; left:12px; border-right:0; border-bottom:0; } .excel-corner.tr { top:12px; right:12px; border-left:0; border-bottom:0; }
+.excel-corner.bl { bottom:12px; left:12px; border-right:0; border-top:0; } .excel-corner.br { bottom:12px; right:12px; border-left:0; border-top:0; }
+.excel-inner { position:relative; z-index:3; max-width:420px; }
+.excel-orn { display:flex; align-items:center; justify-content:center; gap:12px; color:#120d02; font-size:10px; letter-spacing:.4em; font-weight:700; }
+.excel-orn i { display:block; width:46px; height:1px; background:#120d02; }
+.excel-title { font-family:'Playfair Display',Georgia,serif; font-weight:700; color:#0c0802; font-size:clamp(24px,3.1vw,40px); line-height:1.28; margin:20px 0; text-shadow:0 1px 0 rgba(255,244,200,.55); }
+.excel-title em { display:block; font-style:italic; font-weight:600; font-size:.62em; letter-spacing:.04em; }
 @media(max-width:800px) { .excel-card { grid-template-columns:1fr; } }
 `;
 
@@ -19,12 +29,14 @@ export default function AchievementCard() {
     <section className="excel-section" id="achieving-excellence">
       <style>{ACHIEVEMENT_CSS}</style>
       <div className="excel-card">
-        <div className="excel-photo"><img src="/boss.jpg" alt="Always achieving excellence" loading="lazy" /></div>
+        <div className="excel-photo"><img src="/boss.jpg" alt="Center of educational excellence" loading="lazy" /></div>
         <div className="excel-body">
-          <div className="eyebrow">PRESTIGIOUS YOUTH ACADEMY</div>
-          <h2 className="excel-title">Always Achieving <span className="gold-text">Excellence.</span></h2>
-          <div className="excel-line" />
-          <p className="excel-copy">A tradition of high standards, discipline and leadership that shapes every learner to reach their full potential.</p>
+          <i className="excel-corner tl"/><i className="excel-corner tr"/><i className="excel-corner bl"/><i className="excel-corner br"/>
+          <div className="excel-inner">
+            <div className="excel-orn"><i/>◆<i/></div>
+            <h2 className="excel-title"><em>Recognized as a</em>Center of Educational Excellence</h2>
+            <div className="excel-orn"><i/>◆<i/></div>
+          </div>
         </div>
       </div>
     </section>
