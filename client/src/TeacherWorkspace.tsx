@@ -88,7 +88,7 @@ export default function TeacherWorkspace({ profile, onOpenLibrary }: { profile: 
   const rows = useMemo(() => Array.from({ length: 40 }, (_, i) => students[i] || null), [students]);
   const scoreFor = (studentId: string | undefined, key: string) => studentId ? scores[studentId]?.[key] ?? "" : "";
 
-  const saveResults = async () => {
+  const saveResults = async (submit = false) => {
     if (!supabase || !selected?.section) return;
     setBusy(true); setError(""); setMessage("");
     try {
@@ -96,20 +96,22 @@ export default function TeacherWorkspace({ profile, onOpenLibrary }: { profile: 
       for (const student of students) {
         for (const a of ASSESSMENTS) {
           const raw = scores[student.id]?.[a.key] ?? "";
+          if (submit && raw.trim() === "") throw new Error(`Complete ${a.label} for ${student.first_name} before submitting this subject.`);
           if (raw.trim() === "") continue;
           const score = Number(raw);
           if (!Number.isFinite(score) || score < 0 || score > a.max) throw new Error(`${a.label}: score for ${student.first_name} must be between 0 and ${a.max}.`);
           const existing = results.find(r => r.student_id === student.id && r.assessment_name === a.key);
-          const payload = { student_id: student.id, section_id: selected.section_id, subject_id: selected.subject_id, academic_year_id: selected.section.academic_year_id, assessment_name: a.key, score, max_score: a.max, entered_by: profile.id, status: "draft" };
+          const payload = { student_id: student.id, section_id: selected.section_id, subject_id: selected.subject_id, academic_year_id: selected.section.academic_year_id, assessment_name: a.key, score, max_score: a.max, entered_by: profile.id, status: submit ? "submitted" : "draft" };
           updates.push(existing
             ? supabase.from("school_results").update(payload).eq("id", existing.id)
             : supabase.from("school_results").insert(payload));
         }
       }
+      if (submit && !students.length) throw new Error("There are no enrolled students in this section.");
       const responses = await Promise.all(updates);
       const failed = responses.find((r: any) => r.error);
       if (failed?.error) throw failed.error;
-      setMessage("Results saved successfully as drafts.");
+      setMessage(submit ? "Subject results submitted to the administrator. You can no longer treat this as a draft." : "Results saved successfully as drafts.");
       await loadClass(selected);
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to save results."); }
     finally { setBusy(false); }
@@ -163,7 +165,8 @@ export default function TeacherWorkspace({ profile, onOpenLibrary }: { profile: 
         </div>
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, padding: "13px 16px", borderBottom: "1px solid #302c20" }}>
-        <button style={goldButton} onClick={saveResults} disabled={busy || mode !== "edit"}><Save size={13}/>{busy ? "SAVING…" : "SAVE RESULTS"}</button>
+        <button style={goldButton} onClick={() => void saveResults(false)} disabled={busy || mode !== "edit"}><Save size={13}/>{busy ? "SAVING…" : "SAVE DRAFT"}</button>
+        <button style={goldButton} onClick={() => { if (window.confirm("Submit all eight assessment components for this subject and section to the administrator?")) void saveResults(true); }} disabled={busy || mode !== "edit"}><GraduationCap size={13}/> SUBMIT RESULTS</button>
         <button style={button} onClick={onOpenLibrary}><LibraryBig size={13}/> CONTRIBUTE TO DIGITAL LIBRARY</button>
         <button style={button} onClick={() => setExamOpen(true)}><Upload size={13}/> UPLOAD EXAM</button>
         <button style={button} onClick={() => void loadClass(selected)}><RefreshCw size={13}/> REFRESH</button>
