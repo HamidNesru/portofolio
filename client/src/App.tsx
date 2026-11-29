@@ -20,10 +20,6 @@ type StudentForm = { first_name: string; middle_name: string; last_name: string;
 type Page = "overview" | "students" | "staff" | "library" | "results" | "communications";
 type SchoolUser = { id: string; email: string; full_name: string; role: string; is_active: boolean };
 type Subject = { id: string; name: string; code: string | null; grade: number };
-type Assignment = { id: string; teacher_id: string; section_id: string; subject_id: string; is_active: boolean };
-type TeacherAssignment = Assignment & { section: Section; subject: Subject };
-type TeacherRosterStudent = Student & { section_id: string };
-type TeacherResultRow = { id: string; student_id: string; score: number; max_score: number; teacher_comment: string | null; entered_by: string | null; status: string };
 const HERO_IMAGES = ["/prestpro.png", "/prest22.jpg", "/prest23.jpg", "/prest9.jpg", "/prest7.jpg"];
 const EMPTY_FORM: StudentForm = { first_name: "", middle_name: "", last_name: "", date_of_birth: "", gender: "", phone: "", address: "", grade: 9, section: "A" };
 const CSS = `
@@ -317,20 +313,9 @@ export default function App() {
   const [editing, setEditing] = useState<Student | null>(null);
   const [schoolUsers, setSchoolUsers] = useState<SchoolUser[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
-  const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [parentLinks, setParentLinks] = useState<{id:string;parent_id:string;student_id:string}[]>([]);
   const [subjectForm, setSubjectForm] = useState({ name: "", code: "", grade: 9 });
-  const [assignmentForm, setAssignmentForm] = useState({ teacher_id: "", section_id: "", subject_id: "" });
   const [parentForm, setParentForm] = useState({ parent_id: "", student_id: "" });
-  const [teacherAssignments, setTeacherAssignments] = useState<TeacherAssignment[]>([]);
-  const [teacherRoster, setTeacherRoster] = useState<TeacherRosterStudent[]>([]);
-  const [selectedTeacherAssignmentId, setSelectedTeacherAssignmentId] = useState("");
-  const [assessmentName, setAssessmentName] = useState("Midterm Examination");
-  const [marksAssessmentName, setMarksAssessmentName] = useState("Midterm Examination");
-  const [assessmentMaxScore, setAssessmentMaxScore] = useState("100");
-  const [teacherMarks, setTeacherMarks] = useState<Record<string, { score: string; comment: string; locked?: boolean }>>({});
-  const [teacherResultsLoading, setTeacherResultsLoading] = useState(false);
-  const [teacherWorkspaceLoading, setTeacherWorkspaceLoading] = useState(false);
 
   const notify = (s: string) => { setNotice(s); setError(""); };
   const fail = (s: string) => { setError(s); setNotice(""); };
@@ -345,18 +330,16 @@ export default function App() {
       if (yearRes.error) throw yearRes.error;
       if (!yearRes.data) throw new Error("No current academic year is configured. Set 2026/2027 as the current year in school_academic_years.");
       setAcademicYearId(yearRes.data.id);
-      const [sectionRes, studentRes, usersRes, subjectsRes, assignmentsRes, linksRes] = await Promise.all([
+      const [sectionRes, studentRes, usersRes, subjectsRes, linksRes] = await Promise.all([
         supabase.from("school_sections").select("id,grade,section_name,academic_year_id").eq("academic_year_id", yearRes.data.id).order("grade").order("section_name"),
         supabase.from("school_students").select("id,admission_number,first_name,middle_name,last_name,date_of_birth,gender,phone,address,is_active").order("last_name").order("first_name"),
         supabase.from("school_profiles").select("id,email,full_name,role,is_active").in("role", ["teacher", "parent"]).order("full_name"),
         supabase.from("school_subjects").select("id,name,code,grade").order("grade").order("name"),
-        supabase.from("school_teacher_assignments").select("id,teacher_id,section_id,subject_id,is_active").eq("is_active", true),
         supabase.from("school_parent_student_links").select("id,parent_id,student_id")
       ]);
-      for (const result of [sectionRes, studentRes, usersRes, subjectsRes, assignmentsRes, linksRes]) if (result.error) throw result.error;
+      for (const result of [sectionRes, studentRes, usersRes, subjectsRes, linksRes]) if (result.error) throw result.error;
       setSchoolUsers((usersRes.data || []) as SchoolUser[]);
       setSubjects((subjectsRes.data || []) as Subject[]);
-      setAssignments((assignmentsRes.data || []) as Assignment[]);
       setParentLinks((linksRes.data || []) as {id:string;parent_id:string;student_id:string}[]);
       const sectionRows = (sectionRes.data || []) as Section[];
       setSections(sectionRows);
@@ -377,67 +360,6 @@ export default function App() {
     } catch (e) { fail(e instanceof Error ? e.message : "Unable to load school records."); }
     finally { setLoading(false); }
   }, []);
-
-  const loadTeacherWorkspace = useCallback(async () => {
-    if (!supabase || !profile || profile.role !== "teacher") return;
-    setTeacherWorkspaceLoading(true);
-    setError("");
-    try {
-      const yearRes = await supabase.from("school_academic_years").select("id,name").eq("is_current", true).maybeSingle();
-      if (yearRes.error) throw yearRes.error;
-      if (!yearRes.data) throw new Error("No current academic year is configured.");
-      const currentYearId = yearRes.data.id;
-      setAcademicYearId(currentYearId);
-      const assignmentRes = await supabase.from("school_teacher_assignments")
-        .select("id,teacher_id,section_id,subject_id,is_active")
-        .eq("teacher_id", profile.id).eq("is_active", true);
-      if (assignmentRes.error) throw assignmentRes.error;
-      const assignmentRows = (assignmentRes.data || []) as Assignment[];
-      if (!assignmentRows.length) {
-        setTeacherAssignments([]);
-        setTeacherRoster([]);
-        setSelectedTeacherAssignmentId("");
-        return;
-      }
-      const sectionIds = [...new Set(assignmentRows.map(a => a.section_id))];
-      const subjectIds = [...new Set(assignmentRows.map(a => a.subject_id))];
-      const [sectionsRes, subjectsRes, enrollmentsRes] = await Promise.all([
-        supabase.from("school_sections").select("id,grade,section_name,academic_year_id").in("id", sectionIds),
-        supabase.from("school_subjects").select("id,name,code,grade").in("id", subjectIds),
-        supabase.from("school_enrollments").select("id,student_id,section_id,academic_year_id").eq("academic_year_id", currentYearId).in("section_id", sectionIds)
-      ]);
-      for (const result of [sectionsRes, subjectsRes, enrollmentsRes]) if (result.error) throw result.error;
-      const sectionRows = (sectionsRes.data || []) as Section[];
-      const subjectRows = (subjectsRes.data || []) as Subject[];
-      const enrollRows = enrollmentsRes.data || [];
-      const studentIds = [...new Set(enrollRows.map((row: any) => row.student_id))];
-      let studentRows: any[] = [];
-      if (studentIds.length) {
-        const studentsRes = await supabase.from("school_students")
-          .select("id,admission_number,first_name,middle_name,last_name,date_of_birth,gender,phone,address,is_active")
-          .in("id", studentIds).eq("is_active", true).order("last_name").order("first_name");
-        if (studentsRes.error) throw studentsRes.error;
-        studentRows = studentsRes.data || [];
-      }
-      const mappedAssignments: TeacherAssignment[] = assignmentRows.flatMap(a => {
-        const section = sectionRows.find(row => row.id === a.section_id);
-        const subject = subjectRows.find(row => row.id === a.subject_id);
-        return section && subject && section.academic_year_id === currentYearId ? [{ ...a, section, subject }] : [];
-      });
-      const mappedRoster: TeacherRosterStudent[] = studentRows.flatMap(student => {
-        const enrollment = enrollRows.find((row: any) => row.student_id === student.id);
-        const section = sectionRows.find(row => row.id === enrollment?.section_id);
-        return enrollment && section ? [{ ...student, grade: section.grade, section: section.section_name, enrollment_id: enrollment.id, section_id: section.id }] : [];
-      });
-      setTeacherAssignments(mappedAssignments);
-      setTeacherRoster(mappedRoster);
-      setSelectedTeacherAssignmentId(current => mappedAssignments.some(a => a.id === current) ? current : mappedAssignments[0]?.id || "");
-    } catch (e) {
-      fail(e instanceof Error ? e.message : "Unable to load your assigned classes.");
-    } finally {
-      setTeacherWorkspaceLoading(false);
-    }
-  }, [profile]);
 
   useEffect(() => {
     if (!supabase || !hasSupabase) { setSessionReady(true); return; }
@@ -483,101 +405,6 @@ export default function App() {
   }, []);
 
   useEffect(() => { if (profile?.role === "admin") void loadSchoolData(); }, [profile, loadSchoolData]);
-  useEffect(() => { if (profile?.role === "teacher") void loadTeacherWorkspace(); }, [profile, loadTeacherWorkspace]);
-
-  const selectedTeacherAssignment = teacherAssignments.find(a => a.id === selectedTeacherAssignmentId);
-  const selectedTeacherStudents = selectedTeacherAssignment
-    ? teacherRoster.filter(student => student.section_id === selectedTeacherAssignment.section_id)
-    : [];
-
-  useEffect(() => {
-    if (!supabase || !profile || profile.role !== "teacher" || !selectedTeacherAssignment || !marksAssessmentName.trim() || !academicYearId) {
-      setTeacherMarks({});
-      return;
-    }
-    let active = true;
-    setTeacherResultsLoading(true);
-    const loadMarks = async () => {
-      try {
-        const { data, error: resultsError } = await supabase!.from("school_results")
-          .select("id,student_id,score,max_score,teacher_comment,entered_by,status")
-          .eq("section_id", selectedTeacherAssignment.section_id)
-          .eq("subject_id", selectedTeacherAssignment.subject_id)
-          .eq("assessment_name", marksAssessmentName.trim())
-          .eq("academic_year_id", academicYearId);
-        if (resultsError) throw resultsError;
-        if (!active) return;
-        const next: Record<string, { score: string; comment: string; locked?: boolean }> = {};
-        ((data || []) as TeacherResultRow[]).forEach(row => {
-          next[row.student_id] = { score: String(row.score ?? ""), comment: row.teacher_comment || "", locked: row.entered_by !== profile.id || !["draft", "submitted"].includes(row.status) };
-        });
-        setTeacherMarks(next);
-      } catch (e) {
-        if (active) fail(e instanceof Error ? e.message : "Unable to load existing marks.");
-      } finally {
-        if (active) setTeacherResultsLoading(false);
-      }
-    };
-    void loadMarks();
-    return () => { active = false; };
-  }, [profile, selectedTeacherAssignment, marksAssessmentName, academicYearId]);
-
-  const saveTeacherResults = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!supabase || !profile || profile.role !== "teacher" || !selectedTeacherAssignment || !academicYearId) return fail("Select one of your assigned classes first.");
-    const maxScore = Number(assessmentMaxScore);
-    if (!assessmentName.trim()) return fail("Enter the assessment name.");
-    if (!Number.isFinite(maxScore) || maxScore <= 0) return fail("Maximum score must be greater than zero.");
-    const entered = selectedTeacherStudents.filter(student => !teacherMarks[student.id]?.locked && teacherMarks[student.id]?.score !== undefined && teacherMarks[student.id]?.score.trim() !== "");
-    if (!entered.length) return fail("Enter at least one student score before saving.");
-    for (const student of entered) {
-      const score = Number(teacherMarks[student.id].score);
-      if (!Number.isFinite(score) || score < 0 || score > maxScore) return fail(`Enter a valid score between 0 and ${maxScore} for ${fullName(student)}.`);
-    }
-    setBusy(true);
-    setError("");
-    try {
-      for (const student of entered) {
-        const values = {
-          student_id: student.id,
-          section_id: selectedTeacherAssignment.section_id,
-          subject_id: selectedTeacherAssignment.subject_id,
-          academic_year_id: academicYearId,
-          assessment_name: assessmentName.trim(),
-          score: Number(teacherMarks[student.id].score),
-          max_score: maxScore,
-          teacher_comment: teacherMarks[student.id].comment.trim() || null,
-          status: "draft",
-          entered_by: profile.id,
-          updated_at: new Date().toISOString()
-        };
-        const existingRes = await supabase.from("school_results").select("id,entered_by,status")
-          .eq("student_id", student.id)
-          .eq("section_id", selectedTeacherAssignment.section_id)
-          .eq("subject_id", selectedTeacherAssignment.subject_id)
-          .eq("assessment_name", assessmentName.trim())
-          .eq("academic_year_id", academicYearId)
-          .limit(1).maybeSingle();
-        if (existingRes.error) throw existingRes.error;
-        if (existingRes.data) {
-          if (existingRes.data.entered_by !== profile.id || !["draft", "submitted"].includes(existingRes.data.status)) {
-            throw new Error(`A protected result already exists for ${fullName(student)}. Ask the administrator to review it.`);
-          }
-          const { error: updateError } = await supabase.from("school_results").update(values).eq("id", existingRes.data.id);
-          if (updateError) throw updateError;
-        } else {
-          const { error: insertError } = await supabase.from("school_results").insert(values);
-          if (insertError) throw insertError;
-        }
-      }
-      setMarksAssessmentName(assessmentName.trim());
-      notify(`Saved ${entered.length} student result${entered.length === 1 ? "" : "s"} as draft. The administrator can review and publish them.`);
-    } catch (e) {
-      fail(e instanceof Error ? e.message : "Unable to save student results.");
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const filteredStudents = useMemo(() => students.filter(s => s.grade === gradeFilter && s.section === sectionFilter && `${fullName(s)} ${s.admission_number}`.toLowerCase().includes(search.toLowerCase())), [students, gradeFilter, sectionFilter, search]);
 
@@ -589,7 +416,7 @@ export default function App() {
     finally { setBusy(false); }
   };
 
-  const signOut = async () => { if (!supabase) return; await supabase.auth.signOut(); setProfile(null); setPage("overview"); setTeacherAssignments([]); setTeacherRoster([]); setTeacherMarks({}); notify("You have signed out."); };
+  const signOut = async () => { if (!supabase) return; await supabase.auth.signOut(); setProfile(null); setPage("overview"); notify("You have signed out."); };
 
   const saveStudent = async (e: React.FormEvent) => {
     e.preventDefault(); if (!supabase || !profile || !academicYearId) return fail("Administrator session or current academic year is missing.");
@@ -641,23 +468,6 @@ export default function App() {
     finally { setBusy(false); }
   };
 
-  const saveAssignment = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!supabase) return;
-    if (!assignmentForm.teacher_id || !assignmentForm.section_id || !assignmentForm.subject_id) return fail("Select a teacher, class section and subject.");
-    setBusy(true);
-    try {
-      const existing = await supabase.from("school_teacher_assignments").select("id").eq("teacher_id", assignmentForm.teacher_id).eq("section_id", assignmentForm.section_id).eq("subject_id", assignmentForm.subject_id).maybeSingle();
-      if (existing.error) throw existing.error;
-      const saveResult = existing.data
-        ? await supabase.from("school_teacher_assignments").update({ is_active: true }).eq("id", existing.data.id)
-        : await supabase.from("school_teacher_assignments").insert({ teacher_id: assignmentForm.teacher_id, section_id: assignmentForm.section_id, subject_id: assignmentForm.subject_id, is_active: true });
-      if (saveResult.error) throw saveResult.error;
-      notify("Teacher assignment saved.");
-      await loadSchoolData();
-    } catch (e) { fail(e instanceof Error ? e.message : "Unable to save teacher assignment."); }
-    finally { setBusy(false); }
-  };
 
   const saveParentLink = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -723,7 +533,7 @@ export default function App() {
   </div></div>;
 
   return <div className="pya-app"><style>{CSS}</style><div className="portal"><aside className={`sidebar ${mobileNav?"open":""}`}><div className="side-brand"><div className="brand"><div className="brand-mark"><GraduationCap size={25}/></div><div><div className="brand-name" style={{fontSize:10}}>PRESTIGIOUS</div><div className="brand-sub">YOUTH ACADEMY</div></div></div></div>{profile.role === "admin" && <><div className="side-label">ADMINISTRATION</div><button className={`side-link ${page==="overview"?"active":""}`} onClick={()=>{setPage("overview");setMobileNav(false)}}><LayoutDashboard size={17}/>Overview</button><button className={`side-link ${page==="students"?"active":""}`} onClick={()=>{setPage("students");setMobileNav(false)}}><Users size={17}/>Students & Enrollment</button><button className={`side-link ${page==="staff"?"active":""}`} onClick={()=>{setPage("staff");setMobileNav(false)}}><ShieldCheck size={17}/>Staff & Academics</button><button className={`side-link ${page==="communications"?"active":""}`} onClick={()=>{setPage("communications");setMobileNav(false)}}><MessageCircle size={17}/>Announcements & Messages</button></>}{profile.role === "parent" && <><div className="side-label">PARENT PORTAL</div><button className={`side-link ${page==="communications"?"active":""}`} onClick={()=>{setPage("communications");setMobileNav(false)}}><MessageCircle size={17}/>Announcements & Messages</button></>}{profile.role === "teacher" && <><div className="side-label">TEACHING WORKSPACE</div><button className={`side-link ${page==="results"?"active":""}`} onClick={()=>{setPage("results");setMobileNav(false)}}><Users size={17}/>Student Results</button><button className={`side-link ${page==="communications"?"active":""}`} onClick={()=>{setPage("communications");setMobileNav(false)}}><Bell size={17}/>Official Announcements</button></>}{profile.role !== "parent" && <><div className="side-label">ACADEMIC TOOLS</div><button className={`side-link ${page==="library"?"active":""}`} onClick={()=>{setPage("library");setMobileNav(false)}}><BookOpen size={17}/>Digital Library & Exams</button><div className="side-label">ACADEMIC YEAR</div><div style={{margin:"0 8px",padding:13,background:"#ffffff08",border:"1px solid #ffffff12",borderRadius:8}}><div style={{color:"#e4c77d",fontSize:12,fontWeight:800}}>2026 / 2027</div><div style={{color:"#77786f",fontSize:10,marginTop:5}}>Current session</div></div></>}<div className="side-bottom"><div style={{display:"flex",alignItems:"center",gap:10,padding:"5px 8px 15px"}}><div className="avatar">{(profile.full_name||profile.email).charAt(0).toUpperCase()}</div><div style={{minWidth:0}}><div style={{fontSize:12,fontWeight:800}}>{profile.full_name||profile.email}</div><div style={{color:"#d4b45f",fontSize:10,marginTop:3}}>{profile.role === "admin" ? "Administrator" : profile.role === "parent" ? "Parent" : "Teacher"}</div></div></div><button className="side-link" onClick={signOut}><LogOut size={17}/>Sign out</button></div></aside>
-    <div className="portal-main"><header className="topbar"><div style={{display:"flex",alignItems:"center",gap:13}}><button className="mobile-menu" onClick={()=>setMobileNav(v=>!v)}><Menu size={19}/></button><div><div className="eyebrow" style={{fontSize:8}}>PRESTIGIOUS YOUTH ACADEMY</div><div style={{fontSize:13,fontWeight:800,marginTop:4}}>{page==="overview"?"Administrator Overview":page==="students"?"Student Management":page==="staff"?"Staff & Academic Setup":page==="results"?"Student Results & Assessment":page==="communications"?"School Communications":"Digital Library & Exam Workspace"}</div></div></div><div className="topbar-user">{profile.role === "admin" ? <button onClick={()=>void loadSchoolData()} title="Refresh records" style={{border:"1px solid var(--line)",color:"#dfc579",background:"#ffffff06",padding:9,borderRadius:7}}><RefreshCw size={15}/></button> : profile.role === "teacher" ? <button onClick={()=>void loadTeacherWorkspace()} title="Refresh assigned classes" style={{border:"1px solid var(--line)",color:"#dfc579",background:"#ffffff06",padding:9,borderRadius:7}}><RefreshCw size={15}/></button> : null}<div style={{textAlign:"right"}}><div style={{fontSize:11,fontWeight:800}}>{profile.full_name||profile.email}</div><div style={{fontSize:9,color:"#d9b45b",marginTop:3}}>{profile.role === "admin" ? "Administrator" : profile.role === "parent" ? "Parent" : "Teacher"}</div></div><div className="avatar">{(profile.full_name||profile.email).charAt(0).toUpperCase()}</div></div></header>
+    <div className="portal-main"><header className="topbar"><div style={{display:"flex",alignItems:"center",gap:13}}><button className="mobile-menu" onClick={()=>setMobileNav(v=>!v)}><Menu size={19}/></button><div><div className="eyebrow" style={{fontSize:8}}>PRESTIGIOUS YOUTH ACADEMY</div><div style={{fontSize:13,fontWeight:800,marginTop:4}}>{page==="overview"?"Administrator Overview":page==="students"?"Student Management":page==="staff"?"Staff & Academic Setup":page==="results"?"Student Results & Assessment":page==="communications"?"School Communications":"Digital Library & Exam Workspace"}</div></div></div><div className="topbar-user">{profile.role === "admin" ? <button onClick={()=>void loadSchoolData()} title="Refresh records" style={{border:"1px solid var(--line)",color:"#dfc579",background:"#ffffff06",padding:9,borderRadius:7}}><RefreshCw size={15}/></button> : null}<div style={{textAlign:"right"}}><div style={{fontSize:11,fontWeight:800}}>{profile.full_name||profile.email}</div><div style={{fontSize:9,color:"#d9b45b",marginTop:3}}>{profile.role === "admin" ? "Administrator" : profile.role === "parent" ? "Parent" : "Teacher"}</div></div><div className="avatar">{(profile.full_name||profile.email).charAt(0).toUpperCase()}</div></div></header>
     <main className="content">{(error||notice)&&<div className={`notice ${error?"error":"success"}`}><span style={{display:"flex",alignItems:"center",gap:9}}>{error?<AlertCircle size={17}/>:<CheckCircle2 size={17}/>} {error||notice}</span><button onClick={()=>{setError("");setNotice("")}} style={{background:"none",border:0,color:"inherit"}}><X size={16}/></button></div>}
     {page==="library"&&<PyaAcademicHub profile={profile} onBack={()=>setPage(profile.role === "admin" ? "overview" : "results")} onSignOut={signOut}/> }
     {profile.role === "teacher" && page==="results" && <TeacherWorkspace profile={profile} onOpenLibrary={() => setPage("library")} />}
