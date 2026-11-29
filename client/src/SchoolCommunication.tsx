@@ -4,9 +4,9 @@ import { Bell, Megaphone, MessageCircle, Send, Phone, MapPin, Instagram, Faceboo
 
 type SchoolProfile = { id: string; email: string; full_name: string; role: string };
 type Announcement = {
-  id: string; title: string; body: string;
+  id: string; title: string; content: string;
   priority: "normal" | "important" | "urgent";
-  created_at: string; published: boolean;
+  created_at: string; is_published: boolean;
 };
 type ParentMessage = {
   id: string; sender_name: string; sender_email: string;
@@ -41,7 +41,7 @@ export default function SchoolCommunication({ mode, profile = null, onRequestLog
     setNotice("");
     try {
       const { data: announcementRows, error: announcementError } = await supabase
-        .from("school_announcements").select("*").eq("published", true)
+        .from("school_announcements").select("*").eq("is_published", true)
         .order("created_at", { ascending: false });
       if (announcementError) throw announcementError;
       setAnnouncements((announcementRows || []) as Announcement[]);
@@ -79,7 +79,7 @@ export default function SchoolCommunication({ mode, profile = null, onRequestLog
     if (!supabase || !profile || !title.trim() || !body.trim()) return;
     setBusy(true); setNotice("");
     const { error } = await supabase.from("school_announcements").insert({
-      title: title.trim(), body: body.trim(), priority, published: true, created_by: profile.id
+      title: title.trim(), content: body.trim(), priority, is_published: true, created_by: profile.id
     });
     setBusy(false);
     if (error) { setNotice(error.message); return; }
@@ -91,7 +91,7 @@ export default function SchoolCommunication({ mode, profile = null, onRequestLog
   const setPublished = async (item: Announcement) => {
     if (!supabase) return;
     const { error } = await supabase.from("school_announcements")
-      .update({ published: !item.published }).eq("id", item.id);
+      .update({ is_published: !item.is_published }).eq("id", item.id);
     if (error) setNotice(error.message); else await load();
   };
 
@@ -233,7 +233,7 @@ export default function SchoolCommunication({ mode, profile = null, onRequestLog
                 <div style={{marginTop:22}}><h3 style={{fontSize:17}}>Announcement History</h3>
                   {loading ? <p className="pya-comms-muted">Loading...</p> : announcements.map(item=><div className="pya-comms-item" key={item.id}>
                     <div style={{display:"flex",justifyContent:"space-between",gap:8}}><h4>{item.title}</h4><span className={`pya-comms-tag ${item.priority}`}>{item.priority}</span></div>
-                    <p>{item.body}</p><div className="pya-comms-meta"><span>{item.published ? "Published" : "Hidden"} • {prettyDate(item.created_at)}</span><span style={{display:"flex",gap:6}}><button className="pya-comms-outline" onClick={()=>void setPublished(item)}>{item.published ? "Hide" : "Publish"}</button><button className="pya-comms-outline" onClick={()=>void removeAnnouncement(item.id)}><X size={12}/></button></span></div>
+                    <p>{item.content}</p><div className="pya-comms-meta"><span>{item.is_published ? "Published" : "Hidden"} • {prettyDate(item.created_at)}</span><span style={{display:"flex",gap:6}}><button className="pya-comms-outline" onClick={()=>void setPublished(item)}>{item.is_published ? "Hide" : "Publish"}</button><button className="pya-comms-outline" onClick={()=>void removeAnnouncement(item.id)}><X size={12}/></button></span></div>
                   </div>)}
                 </div>
               </article>
@@ -254,7 +254,7 @@ export default function SchoolCommunication({ mode, profile = null, onRequestLog
                 <div className="pya-comms-card-head"><div className="pya-comms-icon"><Bell size={21}/></div><div><h3>Latest School Notices</h3><div className="pya-comms-muted">Official updates from the administration</div></div></div>
                 {loading ? <p className="pya-comms-muted">Loading announcements...</p> : announcements.length ? announcements.map(item=><div className="pya-comms-item" key={item.id}>
                   <div style={{display:"flex",justifyContent:"space-between",gap:8}}><h4>{item.title}</h4><span className={`pya-comms-tag ${item.priority}`}>{item.priority}</span></div>
-                  <p>{item.body}</p><div className="pya-comms-meta"><span>{prettyDate(item.created_at)}</span><span>PRESTIGIOUS YOUTH ACADEMY</span></div>
+                  <p>{item.content}</p><div className="pya-comms-meta"><span>{prettyDate(item.created_at)}</span><span>PRESTIGIOUS YOUTH ACADEMY</span></div>
                 </div>) : <p className="pya-comms-muted">There are no announcements at the moment. Please check again later.</p>}
               </div>
               {profile?.role === "parent" && <div className="pya-comms-card" style={{marginTop:18}}>
