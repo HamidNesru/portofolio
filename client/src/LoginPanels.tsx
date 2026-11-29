@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { useLang } from "./lang";
 
 // Teacher + Parent sign-in panels, side by side on the public home page (after the hero).
 // Both use the school's normal sign-in: the account the Admin created.
@@ -28,6 +29,7 @@ interface Props { busy: boolean; error: string; onSignIn: (email: string, passwo
 function Panel({ kind, eyebrow, title, gold, copy, photo, emailLabel, placeholder, button, busy, error, onSignIn }: {
   kind: "a" | "b"; eyebrow: string; title: string; gold: string; copy: string; photo: string; emailLabel: string; placeholder: string; button: string;
 } & Props) {
+  const { t } = useLang();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [mine, setMine] = useState(false); // show the error only under the panel that was used
@@ -43,10 +45,10 @@ function Panel({ kind, eyebrow, title, gold, copy, photo, emailLabel, placeholde
           <label className="small-label">{emailLabel}</label>
           <input className="login-input" type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={placeholder} />
           <div style={{ marginTop: 14 }}>
-            <label className="small-label">PASSWORD</label>
-            <input className="login-input" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Your password" />
+            <label className="small-label">{t.password}</label>
+            <input className="login-input" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t.yourPassword} />
           </div>
-          <button className="gold-button" disabled={busy} style={{ width: "100%", marginTop: 20 }}>{busy && mine ? "SIGNING IN…" : button}</button>
+          <button className="gold-button" disabled={busy} style={{ width: "100%", marginTop: 20 }}>{busy && mine ? t.signingIn : button}</button>
           {mine && error && <div className="lp-err">{error}</div>}
         </form>
       </div>
@@ -55,14 +57,15 @@ function Panel({ kind, eyebrow, title, gold, copy, photo, emailLabel, placeholde
 }
 
 export default function LoginPanels(p: Props) {
+  const { t } = useLang();
   return (
     <section className="lp-section" id="portal-login">
       <style>{PANEL_CSS}</style>
       <div className="lp-grid">
-        <Panel kind="a" eyebrow="TEACHER ACCESS" title="Teacher" gold="Sign In" photo="/teacher.jpg" emailLabel="TEACHER EMAIL" placeholder="teacher@example.com"
-          copy="Sign in with the email and password given to you by the school administrator to enter your subject portal." button="SIGN IN AS TEACHER" {...p} />
-        <Panel kind="b" eyebrow="PARENT ACCESS" title="Parent" gold="Sign In" photo="/parent.jpg" emailLabel="PARENT EMAIL" placeholder="parent@example.com"
-          copy="Sign in with the account created by the school to see your child’s results and progress." button="SIGN IN AS PARENT" {...p} />
+        <Panel kind="a" eyebrow={t.teacherEyebrow} title={t.teacherWord} gold={t.signInWord} photo="/teacher.jpg" emailLabel={t.teacherEmail} placeholder={t.teacherPh}
+          copy={t.teacherCopy} button={t.teacherBtn} {...p} />
+        <Panel kind="b" eyebrow={t.parentEyebrow} title={t.parentWord} gold={t.signInWord} photo="/parent.jpg" emailLabel={t.parentEmail} placeholder={t.parentPh}
+          copy={t.parentCopy} button={t.parentBtn} {...p} />
       </div>
     </section>
   );
