@@ -23,6 +23,7 @@ type TeacherAssignment = Assignment & { section: Section; subject: Subject };
 type TeacherRosterStudent = Student & { section_id: string };
 type TeacherResultRow = { id: string; student_id: string; score: number; max_score: number; teacher_comment: string | null; entered_by: string | null; status: string };
 const HERO_IMAGES = ["/Ehero.jpg"];
+const SCHOOL_NAME = "ETHIO ROOTS SCHOOL";
 const HERO_KICKER = "A LEGACY OF LEARNING AND LEADERSHIP";
 const HERO_LINE = "Today, we are building the foundation of our Kids!!";
 const HERO_SCHOOL = "Ethio Roots School";
@@ -326,8 +327,6 @@ export default function App() {
 
   const notify = (s: string) => { setNotice(s); setError(""); };
   const fail = (s: string) => { setError(s); setNotice(""); };
-
-  useEffect(() => { const timer = window.setInterval(() => setHeroIndex(i => (i + 1) % HERO_IMAGES.length), 5500); return () => window.clearInterval(timer); }, []);
 
   const loadSchoolData = useCallback(async () => {
     if (!supabase || !hasSupabase) { fail("Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your Vercel environment variables."); return; }
