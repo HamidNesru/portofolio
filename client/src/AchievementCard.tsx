@@ -130,46 +130,44 @@ const Page = ({ side, children, num }: { side: "l" | "r"; children: React.ReactN
   <div className={`page ${side}`}><i className="pg-frame" />{children}<div className="pg-num">— {num} —</div></div>
 );
 
-const Lines = ({ text }: { text: string }) => <>{text.split("\n").map((x, i) => <span key={i}>{i > 0 && <br />}{x}</span>)}</>;
-
-const L1 = () => { const { t } = useLang(); return (
+const L1 = () => (
   <Page side="l" num="I"><div className="pg-center">
-    <div className="pg-eyebrow">Ethio Roots</div>
+    <div className="pg-eyebrow">ETHIO ROOTS</div>
     <div className="pg-orn"><i />◆<i /></div>
-    <h2 className="pg-title"><em>{t.recognizedAs}</em>{t.centerTitle}</h2>
+    <h2 className="pg-title"><em>A LEGACY OF LEARNING AND LEADERSHIP</em>Center of Educational Excellence</h2>
     <div className="pg-orn"><i />◆<i /></div>
-    <div className="pg-campus"><span>{t.campuses6}</span><span>{t.bole}</span><span>{t.boleMichael}</span><span>{t.boleRwanda}</span></div>
+    <div className="pg-campus"><span>AYAT SQUARE</span><span>BOLE BULBULA REFENTI</span><span>BOLE BULBULLA MARIAM BRANCHES</span></div>
   </div></Page>
-); };
-const R1 = () => { const { t } = useLang(); return (
+);
+const R1 = () => (
   <Page side="r" num="II"><div className="pg-center">
-    <h3 className="pg-h">{t.journeyH}</h3>
-    <p className="pg-p cap">{t.journey1}</p>
-    <p className="pg-p">{t.journey2}</p>
-    <p className="pg-p">{t.journey3}</p>
+    <h3 className="pg-h">The Ethio Roots Journey</h3>
+    <p className="pg-p cap">At Ethio Roots, learning is a journey built on curiosity, confidence and a strong foundation for every child.</p>
+    <p className="pg-p">We bring together dedicated educators, supportive families and a welcoming community to help learners discover their abilities.</p>
+    <p className="pg-p">Our commitment is to academic excellence, good character and the limitless potential of every student.</p>
   </div></Page>
-); };
-const L2 = () => { const { t } = useLang(); return (
+);
+const L2 = () => (
   <Page side="l" num="III"><div className="pg-center">
-    <div className="pg-eyebrow">{t.oneSchool}</div>
+    <div className="pg-eyebrow">ETHIO ROOTS</div>
     <div className="pg-orn"><i />◆<i /></div>
-    <h3 className="pg-title" style={{ fontSize: "clamp(20px,2.3vw,28px)" }}><Lines text={t.sixCampuses} /></h3>
+    <h3 className="pg-title" style={{ fontSize: "clamp(20px,2.3vw,28px)" }}>THREE CAMPUSES</h3>
     <ul className="pg-list">
-      <li>{t.bole} <span>◆</span></li>
-      <li>{t.boleMichael} <span>◆</span></li>
-      <li>{t.boleRwanda} <span>◆</span></li>
+      <li>AYAT SQUARE <span>◆</span></li>
+      <li>BOLE BULBULA REFENTI <span>◆</span></li>
+      <li>BOLE BULBULLA MARIAM BRANCHES <span>◆</span></li>
     </ul>
   </div></Page>
-); };
-const R2 = () => { const { t } = useLang(); return (
+);
+const R2 = () => (
   <Page side="r" num="IV"><div className="pg-center">
     <div className="pg-orn" style={{ marginTop: 0 }}><i />◆<i /></div>
-    <p className="pg-quote"><Lines text={t.quote} /></p>
+    <p className="pg-quote">“Building confident learners and shaping tomorrow’s leaders.”</p>
     <div className="pg-orn"><i />◆<i /></div>
-    <p className="pg-p" style={{ textAlign: "center" }}>{t.reputation}</p>
-    <div className="pg-eyebrow" style={{ marginTop: 8 }}>Ethio Roots</div>
+    <p className="pg-p" style={{ textAlign: "center" }}>A community committed to academic excellence, character and the limitless potential of every child.</p>
+    <div className="pg-eyebrow" style={{ marginTop: 8 }}>ETHIO ROOTS</div>
   </div></Page>
-); };
+);
 
 type Phase = "one" | "fwd" | "two" | "back";
 
@@ -223,3 +221,4 @@ export default function AchievementCard() {
     </section>
   );
 }
+ 
