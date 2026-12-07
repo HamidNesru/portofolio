@@ -67,10 +67,10 @@ button { cursor:pointer; }
 .serif { font-family:'Playfair Display',Georgia,serif; }
 .landing { min-height:100vh; background:#080909; overflow:hidden; }
 .landing-nav {
-  position:absolute; z-index:20; top:0; left:0; right:0; height:86px;
+  position:relative; z-index:20; height:86px;
   display:flex; align-items:center; justify-content:space-between;
   padding:0 clamp(20px,6vw,90px); border-bottom:1px solid rgba(217,180,91,.2);
-  background:linear-gradient(180deg,rgba(0,0,0,.8),rgba(0,0,0,.12));
+  background:#080909;
 }
 .brand { display:flex; align-items:center; gap:13px; }
 .brand-mark {
@@ -82,34 +82,25 @@ button { cursor:pointer; }
 .brand-name { font-size:13px; letter-spacing:2px; font-weight:800; color:#f0d68d; }
 .brand-sub { font-size:8px; letter-spacing:2.5px; color:#a5a093; margin-top:4px; }
 .hero {
-  height:min(900px,100vh); min-height:690px; position:relative;
-  display:flex; align-items:center; isolation:isolate;
-  background:#111 url('/Ehero.jpg') center/cover no-repeat;
+  position:relative; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);
+  min-height:min(720px,calc(100vh - 86px)); background:#080909;
 }
 .hero-photo {
-  position:absolute; inset:0; z-index:-2; background-position:center;
-  background-size:cover; transition:opacity 1.1s ease;
+  order:2; position:relative; min-height:420px; border-left:1px solid rgba(217,180,91,.45);
+  background-position:center; background-size:cover; background-repeat:no-repeat;
 }
-.hero-shade {
-  position:absolute; inset:0; z-index:-1;
-  background:linear-gradient(90deg,rgba(3,5,4,.97) 0%,rgba(3,5,4,.86) 38%,rgba(3,5,4,.3) 75%,rgba(3,5,4,.35) 100%),
-  linear-gradient(0deg,#080909 0%,transparent 34%,rgba(0,0,0,.2) 100%);
-}
-.hero-content { width:min(1250px,100%); margin:auto; padding:130px 7vw 90px; }
+.hero-content { order:1; align-self:center; width:100%; padding:56px 4vw 56px 7vw; }
 .hero-kicker { display:flex; align-items:center; gap:12px; color:#e3c36e; font-size:10px; letter-spacing:4px; font-weight:800; }
 .hero-kicker:before { content:''; width:38px; height:1px; background:#d9b45b; }
 .hero h1 {
   font-family:'Playfair Display',Georgia,serif; font-weight:700;
-  font-size:clamp(34px,5vw,64px); line-height:1.1; letter-spacing:-1px;
-  max-width:850px; margin:25px 0 22px;
+  font-size:clamp(30px,3.5vw,52px); line-height:1.12; letter-spacing:-.5px;
+  max-width:640px; margin:22px 0 20px;
 }
 .hero h1 span { display:block; }
-.hero-desc { max-width:580px; color:#d1d0c9; font-size:16px; line-height:1.9; }
+.hero-desc { max-width:540px; color:#d1d0c9; font-size:15px; line-height:1.85; }
 .hero-actions { display:flex; flex-wrap:wrap; gap:13px; margin-top:32px; }
-.hero-bottom {
-  position:absolute; bottom:35px; left:7vw; right:7vw;
-  display:flex; justify-content:space-between; align-items:center;
-}
+.hero-bottom { margin-top:38px; display:flex; justify-content:space-between; align-items:center; gap:14px; }
 .hero-dots { display:flex; gap:8px; }
 .hero-dot { width:25px; height:3px; border:0; border-radius:5px; background:#777; padding:0; }
 .hero-dot.active { width:48px; background:#e5c36d; }
@@ -246,6 +237,9 @@ tbody tr:hover { background:#ffffff06; }
 .gallery-caption { padding:15px; }
 .mobile-menu { display:none; }
 @media(max-width:950px) {
+  .hero { grid-template-columns:1fr; min-height:0; }
+  .hero-photo { order:1; min-height:0; height:56vw; max-height:460px; border-left:0; border-bottom:1px solid rgba(217,180,91,.45); }
+  .hero-content { order:2; padding:38px 7vw 46px; }
   .sidebar { width:215px; }
   .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .feature-grid { grid-template-columns:1fr 1fr; }
@@ -257,11 +251,9 @@ tbody tr:hover { background:#ffffff06; }
   .brand-name { font-size:10px; letter-spacing:1px; }
   .brand-sub { font-size:7px; letter-spacing:1px; }
   .brand-mark { width:39px; height:39px; }
-  .hero { min-height:720px; height:90vh; }
-  .hero-content { padding:110px 23px 100px; }
-  .hero h1 { font-size:36px; letter-spacing:-.5px; }
+  .hero-content { padding:30px 23px 40px; }
+  .hero h1 { font-size:30px; letter-spacing:-.3px; }
   .hero-desc { font-size:14px; }
-  .hero-bottom { left:23px; right:23px; }
   .landing-section { padding:70px 22px; }
   .feature-grid { grid-template-columns:1fr; }
   .activity-strip { grid-template-columns:1fr 1fr; }
@@ -288,7 +280,7 @@ tbody tr:hover { background:#ffffff06; }
 }
 @media(max-width:390px) {
   .gallery-grid { grid-template-columns:1fr; }
-  .hero h1 { font-size:31px; }
+  .hero h1 { font-size:27px; }
 }
 `;
 
@@ -713,7 +705,7 @@ export default function App() {
 
   if (!profile) return <div className="pya-app"><style>{CSS}</style><div className="landing">
     <nav className="landing-nav"><div className="brand"><Logo size={46}/><div><div className="brand-name">ETHIO ROOTS</div><div className="brand-sub">SCHOOL</div></div></div><div style={{display:"flex",alignItems:"center",gap:12}}><LanguageSwitcher/><button className="outline-button" onClick={() => setShowLogin(true)}>{L.staffSignIn}</button></div></nav>
-    <section className="hero"><div className="hero-photo" style={{ backgroundImage: `url("${HERO_IMAGES[heroIndex]}")`, opacity: 1 }}/><div className="hero-shade"/><div className="hero-content"><div className="hero-kicker">{L.kicker}</div><h1 className="serif">{HERO_LINE}<span className="gold-text">{HERO_SCHOOL}</span></h1><p className="hero-desc">{HERO_DESC}</p><div className="hero-actions"><button className="gold-button" onClick={() => setShowLogin(true)}>{L.enterPortal} <ArrowRight size={15} style={{ display: "inline", marginLeft: 8 }}/></button><button className="outline-button" onClick={() => setShowPublicLibrary(true)}>{L.visitLibrary}</button><a className="outline-button" href="#our-school" style={{ textDecoration: "none" }}>{L.explore}</a></div></div><div className="hero-bottom"><div className="eyebrow">{SCHOOL_NAME} • 2026/2027</div><div className="hero-dots">{HERO_IMAGES.length > 1 && HERO_IMAGES.map((im,i)=><button key={im} className={`hero-dot ${heroIndex===i?"active":""}`} onClick={()=>setHeroIndex(i)} aria-label={`Show image ${i+1}`}/>)}</div></div></section>
+    <section className="hero"><div className="hero-photo" style={{ backgroundImage: `url("${HERO_IMAGES[heroIndex]}")`, opacity: 1 }}/><div className="hero-content"><div className="hero-kicker">{L.kicker}</div><h1 className="serif">{HERO_LINE}<span className="gold-text">{HERO_SCHOOL}</span></h1><p className="hero-desc">{HERO_DESC}</p><div className="hero-actions"><button className="gold-button" onClick={() => setShowLogin(true)}>{L.enterPortal} <ArrowRight size={15} style={{ display: "inline", marginLeft: 8 }}/></button><button className="outline-button" onClick={() => setShowPublicLibrary(true)}>{L.visitLibrary}</button><a className="outline-button" href="#our-school" style={{ textDecoration: "none" }}>{L.explore}</a></div><div className="hero-bottom"><div className="eyebrow">{SCHOOL_NAME} • 2026/2027</div><div className="hero-dots">{HERO_IMAGES.length > 1 && HERO_IMAGES.map((im,i)=><button key={im} className={`hero-dot ${heroIndex===i?"active":""}`} onClick={()=>setHeroIndex(i)} aria-label={`Show image ${i+1}`}/>)}</div></div></div></section>
     <LoginPanels busy={busy} error={error} onSignIn={(em,pw)=>signIn(undefined,{email:em,password:pw})}/>
     <AchievementCard/>
     <section className="library-showcase" id="digital-library"><div className="library-showcase-inner"><div className="eyebrow">{L.libEyebrow}</div><h2 className="library-showcase-title">{L.libPre} <span className="gold-text">{L.libGold}</span> {L.libPost}</h2><p className="library-showcase-copy">{L.libCopy}</p><button className="gold-button library-cta" onClick={() => setShowPublicLibrary(true)}>{L.libCta} <ArrowRight size={15} style={{display:"inline",marginLeft:8}}/></button><div className="library-showcase-image-wrap"><img className="library-showcase-image" src="/library.jpg" alt="Ethio Roots School Digital Library" loading="eager"/></div></div></section>
