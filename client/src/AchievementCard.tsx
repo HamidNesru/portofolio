@@ -134,7 +134,7 @@ const Lines = ({ text }: { text: string }) => <>{text.split("\n").map((x, i) => 
 
 const L1 = () => { const { t } = useLang(); return (
   <Page side="l" num="I"><div className="pg-center">
-    <div className="pg-eyebrow">{t.school}</div>
+    <div className="pg-eyebrow">Ethio Roots</div>
     <div className="pg-orn"><i />◆<i /></div>
     <h2 className="pg-title"><em>{t.recognizedAs}</em>{t.centerTitle}</h2>
     <div className="pg-orn"><i />◆<i /></div>
@@ -167,7 +167,7 @@ const R2 = () => { const { t } = useLang(); return (
     <p className="pg-quote"><Lines text={t.quote} /></p>
     <div className="pg-orn"><i />◆<i /></div>
     <p className="pg-p" style={{ textAlign: "center" }}>{t.reputation}</p>
-    <div className="pg-eyebrow" style={{ marginTop: 8 }}>{t.school}</div>
+    <div className="pg-eyebrow" style={{ marginTop: 8 }}>Ethio Roots</div>
   </div></Page>
 ); };
 
