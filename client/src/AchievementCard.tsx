@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useLang } from "./lang";
 
 // "Center of Educational Excellence" — public home page, above the Digital Library.
-// Image: put boss.jpg in client/public (served as /boss.jpg).
+// Image: put E21.jpg in client/public (served as /E21.jpg).
 // The book shows spread 1, waits FIRST_HOLD, turns the page by "hand", shows spread 2, waits SECOND_HOLD, turns back.
 const FIRST_HOLD = 2000;   // ms the first spread stays open
 const SECOND_HOLD = 6000;  // ms the second spread stays open
@@ -197,7 +197,7 @@ export default function AchievementCard() {
     <section className="excel-section" id="achieving-excellence">
       <style>{ACHIEVEMENT_CSS}</style>
       <div className="excel-card led">
-        <div className="excel-photo"><div className="led-frame"><img className="bgimg" src="/boss.jpg" alt="" aria-hidden="true" /><img className="fgimg" src="/boss.jpg" alt="Center of educational excellence" loading="lazy" /></div></div>
+        <div className="excel-photo"><div className="led-frame"><img className="bgimg" src="/E21.jpg" alt="" aria-hidden="true" /><img className="fgimg" src="/E21.jpg" alt="Center of educational excellence" loading="lazy" /></div></div>
         <div className="excel-stage">
           <div className="bk-cover">
             {/* desktop / tablet: the page really turns */}
