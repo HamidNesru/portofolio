@@ -23,7 +23,7 @@ type TeacherAssignment = Assignment & { section: Section; subject: Subject };
 type TeacherRosterStudent = Student & { section_id: string };
 type TeacherResultRow = { id: string; student_id: string; score: number; max_score: number; teacher_comment: string | null; entered_by: string | null; status: string };
 const HERO_IMAGES = ["/Ehero.jpg"];
-const SCHOOL_NAME = "ETHIO ROOTS SCHOOL";
+const HERO_KICKER = "A LEGACY OF LEARNING AND LEADERSHIP";
 const HERO_LINE = "Today, we are building the foundation of our Kids!!";
 const HERO_SCHOOL = "Ethio Roots School";
 const HERO_DESC = "Welcome to Ethio Roots School — a community committed to academic excellence, character and the limitless potential of every child.";
@@ -84,33 +84,21 @@ button { cursor:pointer; }
 .hero { position:relative; background:#080909; overflow:hidden; }
 .hero-photo { display:block; width:100%; height:auto; min-height:380px; max-height:calc(100vh - 86px); object-fit:cover; object-position:center; }
 .hero-content {
- position:absolute; left:clamp(22px,5.5vw,82px); right:auto; top:auto; bottom:clamp(22px,5vh,58px);
- width:min(610px,49%); padding:clamp(20px,2.5vw,34px);
- display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-start;
- border:1px solid rgba(185,198,211,.24); border-radius:16px;
- background:linear-gradient(125deg,rgba(7,20,39,.94),rgba(17,31,48,.88) 68%,rgba(39,49,61,.82));
- box-shadow:0 18px 55px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.08);
- backdrop-filter:blur(10px);
+ position:absolute; left:auto; right:clamp(22px,5.5vw,82px); top:auto; bottom:clamp(22px,5vh,58px);
+ width:min(650px,48%); padding:0; margin:0;
+ display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-end;
+ text-align:right; border:0; border-radius:0; background:transparent;
+ box-shadow:none; backdrop-filter:none;
 }
-.hero-kicker { display:flex; align-items:center; gap:12px; color:#b8c4d0; font-size:10px; letter-spacing:3.5px; font-weight:800; text-shadow:0 2px 8px #0008; }
-.hero-kicker:before { content:''; width:34px; height:1px; background:#aebdca; }
+.hero-kicker { display:block; color:#f2d58a; font-size:clamp(9px,.9vw,12px); letter-spacing:clamp(2px,.28vw,4px); line-height:1.5; font-weight:800; text-shadow:0 2px 12px rgba(0,0,0,.9); }
+.hero-kicker:before { content:none; }
 .hero h1 {
- font-family:'Playfair Display',Georgia,serif; font-size:clamp(27px,3.2vw,48px); line-height:1.12;
- letter-spacing:-.45px; font-weight:700; color:#e1e6eb;
- text-shadow:0 2px 12px rgba(0,0,0,.48); max-width:560px; margin:13px 0 12px;
+ font-family:'Playfair Display',Georgia,serif; font-size:clamp(25px,3vw,46px); line-height:1.12;
+ letter-spacing:-.45px; font-weight:700; color:#f5e2ad;
+ text-shadow:0 2px 15px rgba(0,0,0,.95),0 0 28px rgba(0,0,0,.55); max-width:650px; margin:12px 0 10px;
 }
-.hero h1 span { display:block; margin-top:5px; background:none; -webkit-background-clip:initial; background-clip:initial; color:#aebdca; }
-.hero-desc { max-width:510px; color:#c1cbd4; font-size:14px; font-weight:500; line-height:1.65; text-shadow:0 1px 5px rgba(0,0,0,.55); }
-.hero .gold-button { background:linear-gradient(120deg,#d7e0e8,#9eabb8 55%,#687887); color:#0a1725; border-color:#e0e7ed; box-shadow:0 8px 22px rgba(0,0,0,.25); }
-.hero .gold-button:hover { box-shadow:0 12px 28px rgba(0,0,0,.36); }
-.hero .outline-button { background:rgba(10,23,38,.78); color:#c4ced7; border-color:rgba(190,203,215,.48); }
-.hero .outline-button:hover { background:rgba(39,55,72,.92); }
-.hero-actions { display:flex; flex-wrap:wrap; gap:13px; margin-top:32px; }
-.hero-bottom .eyebrow { color:#fff; }
-.hero-bottom { margin-top:30px; text-shadow:0 1px 3px rgba(0,0,0,.8); display:flex; justify-content:space-between; align-items:center; gap:14px; }
-.hero-dots { display:flex; gap:8px; }
-.hero-dot { width:25px; height:3px; border:0; border-radius:5px; background:#777; padding:0; }
-.hero-dot.active { width:48px; background:#e5c36d; }
+.hero h1 span { display:block; margin-top:6px; background:linear-gradient(110deg,#fff0b8 0%,#d9b45b 42%,#f8e4a1 68%,#a87927 100%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.hero-desc { max-width:590px; color:#f3e5c3; font-size:clamp(12px,1.05vw,15px); font-weight:600; line-height:1.65; text-shadow:0 2px 12px rgba(0,0,0,.95); }
 .landing-section { padding:100px clamp(22px,7vw,100px); }
 .section-heading { font-family:'Playfair Display',Georgia,serif; font-size:clamp(32px,4vw,48px); margin:13px 0; }
 .feature-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:38px; }
@@ -245,7 +233,7 @@ tbody tr:hover { background:#ffffff06; }
 .mobile-menu { display:none; }
 @media(max-width:950px) {
   .hero-photo { min-height:300px; }
-  .hero-content { left:4vw; bottom:4vh; width:min(560px,58%); padding:22px; }
+  .hero-content { right:4vw; left:auto; bottom:4vh; width:min(560px,58%); padding:0; }
   .sidebar { width:215px; }
   .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .feature-grid { grid-template-columns:1fr 1fr; }
@@ -258,9 +246,10 @@ tbody tr:hover { background:#ffffff06; }
   .brand-sub { font-size:7px; letter-spacing:1px; }
   .brand-mark { width:39px; height:39px; }
   .hero-photo { min-height:0; }
-  .hero-content { position:relative; left:auto; right:auto; bottom:auto; width:auto; margin:-18px 14px 0; padding:24px 21px 26px; background:linear-gradient(130deg,#0a1b2d,#172638 70%,#293746); border-radius:13px; }
-  .hero h1 { font-size:30px; letter-spacing:-.3px; color:#e1e6eb; }
-  .hero-desc { font-size:14px; font-weight:500; color:#c1cbd4; }
+  .hero-content { position:absolute; left:auto; right:15px; bottom:18px; width:min(82%,520px); margin:0; padding:0; background:transparent; border:0; border-radius:0; align-items:flex-end; text-align:right; }
+  .hero-kicker { font-size:8px; letter-spacing:1.6px; }
+  .hero h1 { font-size:clamp(20px,6vw,29px); letter-spacing:-.3px; color:#f5e2ad; margin:7px 0 6px; }
+  .hero-desc { font-size:11px; font-weight:600; color:#f3e5c3; line-height:1.45; max-width:100%; }
   .landing-section { padding:70px 22px; }
   .feature-grid { grid-template-columns:1fr; }
   .activity-strip { grid-template-columns:1fr 1fr; }
@@ -303,7 +292,7 @@ export default function App() {
   const [showPublicLibrary, setShowPublicLibrary] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [heroIndex, setHeroIndex] = useState(0);
+  const heroIndex = 0;
   const [page, setPage] = useState<Page>("overview");
   const [mobileNav, setMobileNav] = useState(false);
   const [students, setStudents] = useState<Student[]>([]);
@@ -712,7 +701,7 @@ export default function App() {
 
   if (!profile) return <div className="pya-app"><style>{CSS}</style><div className="landing">
     <nav className="landing-nav"><div className="brand"><Logo size={46}/><div><div className="brand-name">ETHIO ROOTS</div><div className="brand-sub">SCHOOL</div></div></div><div style={{display:"flex",alignItems:"center",gap:12}}><LanguageSwitcher/><button className="outline-button" onClick={() => setShowLogin(true)}>{L.staffSignIn}</button></div></nav>
-    <section className="hero"><img className="hero-photo" src={HERO_IMAGES[heroIndex]} alt="Ethio Roots School"/><div className="hero-content"><div className="hero-kicker">{L.kicker}</div><h1 className="serif">{HERO_LINE}<span className="gold-text">{HERO_SCHOOL}</span></h1><p className="hero-desc">{HERO_DESC}</p><div className="hero-actions"><button className="gold-button" onClick={() => setShowLogin(true)}>{L.enterPortal} <ArrowRight size={15} style={{ display: "inline", marginLeft: 8 }}/></button><button className="outline-button" onClick={() => setShowPublicLibrary(true)}>{L.visitLibrary}</button><a className="outline-button" href="#our-school" style={{ textDecoration: "none" }}>{L.explore}</a></div><div className="hero-bottom"><div className="eyebrow">{SCHOOL_NAME} • 2026/2027</div><div className="hero-dots">{HERO_IMAGES.length > 1 && HERO_IMAGES.map((im,i)=><button key={im} className={`hero-dot ${heroIndex===i?"active":""}`} onClick={()=>setHeroIndex(i)} aria-label={`Show image ${i+1}`}/>)}</div></div></div></section>
+    <section className="hero"><img className="hero-photo" src={HERO_IMAGES[heroIndex]} alt="Ethio Roots School"/><div className="hero-content"><div className="hero-kicker">{HERO_KICKER}</div><h1 className="serif">{HERO_LINE}<span className="gold-text">{HERO_SCHOOL}</span></h1><p className="hero-desc">{HERO_DESC}</p></div></section>
     <LoginPanels busy={busy} error={error} onSignIn={(em,pw)=>signIn(undefined,{email:em,password:pw})}/>
     <AchievementCard/>
     <section className="library-showcase" id="digital-library"><div className="library-showcase-inner"><div className="eyebrow">{L.libEyebrow}</div><h2 className="library-showcase-title">{L.libPre} <span className="gold-text">{L.libGold}</span> {L.libPost}</h2><p className="library-showcase-copy">{L.libCopy}</p><button className="gold-button library-cta" onClick={() => setShowPublicLibrary(true)}>{L.libCta} <ArrowRight size={15} style={{display:"inline",marginLeft:8}}/></button><div className="library-showcase-image-wrap"><img className="library-showcase-image" src="/library.jpg" alt="Ethio Roots School Digital Library" loading="eager"/></div></div></section>
