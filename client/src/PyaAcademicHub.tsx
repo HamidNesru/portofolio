@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, BookOpen, Search, Upload, Download, Sparkles, RefreshCw, Trash2, Eye, LibraryBig } from "lucide-react";
 import { supabase } from "./supabase";
+import { useLang, type Lang } from "./lang";
 
 type Profile = { id: string; email: string; full_name: string; role: string; is_active: boolean };
 type Resource = { id: string; title: string; description: string | null; category: string; resource_type: string; grade: number | null; file_path: string; file_name: string; mime_type: string; is_published: boolean; created_at: string };
@@ -18,6 +19,54 @@ const panelStyle: React.CSSProperties = { background: "linear-gradient(145deg,#1
 const goldButton: React.CSSProperties = { background: "linear-gradient(110deg,#f2d98d,#c49a43 55%,#936b24)", color: "#100e09", border: "1px solid rgba(255,231,166,.55)", borderRadius: 8, padding: "12px 17px", fontWeight: 800, cursor: "pointer" };
 const outlineButton: React.CSSProperties = { border: "1px solid rgba(230,199,121,.5)", color: "#e7cc83", background: "rgba(255,255,255,.025)", borderRadius: 8, padding: "10px 14px", fontWeight: 700, cursor: "pointer" };
 const titleStyle: React.CSSProperties = { fontFamily: "'Playfair Display',Georgia,serif", color: "#ead18c", fontSize: 22, margin: "0 0 15px" };
+
+
+// AcademicHub uses the same persisted language store as the main Ethio Roots School app.
+// Text is localized recursively so labels, buttons, placeholders and option text all update together.
+const ACADEMIC_TEXT: Record<string, [string, string]> = {
+  "PRESTIGIOUS YOUTH ACADEMY": ["ኢትዮ ሩትስ ትምህርት ቤት", "ETHIO ROOTS MANA BARUMSAA"],
+  "ETHIO ROOTS SCHOOL": ["ኢትዮ ሩትስ ትምህርት ቤት", "ETHIO ROOTS SCHOOL"],
+  "Welcome to Prestigious Youth Academy Digital Library": ["ወደ ኢትዮ ሩትስ ትምህርት ቤት ዲጂታል ቤተ መጻሕፍት እንኳን በደህና መጡ", "Baga gara Mana Kitaabaa Dijiitaalaa Ethio Roots dhuftan"],
+  "A world of books, knowledge, discovery and inspiration. Enter with your student details to explore the library.": ["የመጻሕፍት፣ የእውቀት፣ የግኝትና የመነሳሳት ዓለም። ቤተ መጻሕፍቱን ለመቃኘት የተማሪ መረጃዎን ያስገቡ።", "Addunyaa kitaabota, beekumsaa fi kalaqaa. Mana kitaabaa qorachuuf odeeffannoo barataa keessanii galchaa."],
+  "CLICK ME": ["እዚህ ይጫኑ", "AS CUQI"], "Student Library Access": ["የተማሪ ቤተ መጻሕፍት መግቢያ", "Seensa Mana Kitaabaa Barataa"],
+  "STUDENT FULL NAME": ["የተማሪ ሙሉ ስም", "MAQAA GUUTUU BARATAA"], "Enter your registered full name": ["የተመዘገበ ሙሉ ስምዎን ያስገቡ", "Maqaa guutuu galmaa'e galchaa"],
+  "GRADE LEVEL": ["ክፍል", "KUTAA"], "ID / ADMISSION NUMBER": ["መለያ / የመግቢያ ቁጥር", "LAKKOOFSA EENYUMMAA / GALMEE"], "PYA admission number": ["የተማሪ መግቢያ ቁጥር", "Lakkoofsa galmee barataa"],
+  "VERIFYING STUDENT…": ["ተማሪውን በማረጋገጥ ላይ…", "BARATAA MIRKANEESSAA JIRA…"], "ENTER DIGITAL LIBRARY": ["ወደ ዲጂታል ቤተ መጻሕፍት ይግቡ", "MANA KITAABAA DIJIITAALAA SEENAA"], "BACK TO ACADEMY": ["ወደ ትምህርት ቤቱ ተመለስ", "GARA MANA BARUMSAATTI DEEBI'I"],
+  "Administrator Academic Workspace": ["የአስተዳዳሪ የትምህርት ሥራ ቦታ", "Iddoo Hojii Barnootaa Bulchaa"], "Teacher Academic Workspace": ["የመምህር የትምህርት ሥራ ቦታ", "Iddoo Hojii Barnootaa Barsiisaa"], "Student Digital Library": ["የተማሪ ዲጂታል ቤተ መጻሕፍት", "Mana Kitaabaa Dijiitaalaa Barataa"], "DASHBOARD": ["ዳሽቦርድ", "DAASHBOORDII"], "SIGN OUT": ["ውጣ", "BA'I"],
+  "THE KNOWLEDGE COLLECTION": ["የእውቀት ስብስብ", "KUUSAA BEEKUMSAA"], "Digital Library": ["ዲጂታል ቤተ መጻሕፍት", "Mana Kitaabaa Dijiitaalaa"], "Books, reference materials, science, business, inspiration and academic resources.": ["መጻሕፍት፣ የማጣቀሻ ሰነዶች፣ ሳይንስ፣ ንግድ፣ መነሳሳትና የትምህርት ግብዓቶች።", "Kitaabota, wabii, saayinsii, daldala, kaka'umsa fi qabeenya barnootaa."],
+  "published resources": ["የታተሙ ግብዓቶች", "qabeenya maxxanfame"], "Explore the Collection": ["ስብስቡን ይቃኙ", "Kuusaa qoradhaa"], "Search by book or file name…": ["በመጽሐፍ ወይም በፋይል ስም ይፈልጉ…", "Maqaa kitaabaa ykn faayiliitiin barbaadaa…"], "All": ["ሁሉም", "Hunda"], "FILTER BY GRADE": ["በክፍል ያጣሩ", "KUTAADHAAN FILADHAA"], "All grades / General": ["ሁሉም ክፍሎች / አጠቃላይ", "Kutaa hunda / Waliigalaa"], "You can browse your grade, another grade, or general resources.": ["የእርስዎን ክፍል፣ ሌላ ክፍል ወይም አጠቃላይ ግብዓቶችን ማየት ይችላሉ።", "Kutaa keessan, kutaa biraa ykn qabeenya waliigalaa ilaaluu dandeessu."],
+  "Upload Library Resource": ["የቤተ መጻሕፍት ግብዓት ይጫኑ", "Qabeenya Mana Kitaabaa Olkaa'aa"], "RESOURCE TITLE *": ["የግብዓት ርዕስ *", "MATA DUREE QABEENYAA *"], "CATEGORY *": ["ምድብ *", "RAMADDII *"], "RESOURCE TYPE": ["የግብዓት ዓይነት", "GOSA QABEENYAA"], "GRADE (OPTIONAL)": ["ክፍል (አማራጭ)", "KUTAA (FILANNOO)"], "SUBJECT (OPTIONAL)": ["ትምህርት ዓይነት (አማራጭ)", "BARNOOTA (FILANNOO)"], "PDF / WORD FILE *": ["PDF / WORD ፋይል *", "FAAYILII PDF / WORD *"], "DESCRIPTION": ["መግለጫ", "IBSA"], "Short description for students": ["ለተማሪዎች አጭር መግለጫ", "Ibsa gabaabaa barattootaaf"], "UPLOAD & PUBLISH RESOURCE": ["ግብዓት ጫን እና አትም", "QABEENYA OLKA'II MAXXANSI"], "UPLOAD RESOURCE FOR ADMIN APPROVAL": ["ለአስተዳዳሪ ማጽደቅ ግብዓት ጫን", "QABEENYA Mirkaneessa Bulchaaf OLKA'II"], "UPLOADING…": ["በመጫን ላይ…", "OLKAA'AA JIRA…"],
+  "Teacher Exam Submission": ["የመምህር ፈተና ማስገቢያ", "Galmee Qormaata Barsiisaa"], "Submit a PDF or DOCX examination paper for the grade and subject assigned to your account. AI findings remain administrator-only.": ["ለመለያዎ በተመደበው ክፍልና ትምህርት የPDF ወይም DOCX ፈተና ያስገቡ። የAI ውጤቶችን አስተዳዳሪ ብቻ ያያል።", "Qormaata PDF ykn DOCX kutaa fi barnoota isinitti ramadameef galchaa. Bu'aan AI bulchaa qofaaf mul'ata."], "EXAM TITLE *": ["የፈተና ርዕስ *", "MATA DUREE QORMAATAA *"], "GRADE *": ["ክፍል *", "KUTAA *"], "ASSIGNED SUBJECT *": ["የተመደበ ትምህርት *", "BARNOOTA RAMADAME *"], "Select subject": ["ትምህርት ይምረጡ", "Barnoota filadhaa"], "TEACHER NAME": ["የመምህር ስም", "MAQAA BARSIISAA"], "Signed-in teacher": ["የገባ መምህር", "Barsiisaa seene"], "ATTACH EXAM (PDF / DOCX) *": ["ፈተና ያያይዙ (PDF / DOCX) *", "QORMAATA MAXXANSAA (PDF / DOCX) *"], "NOTES FOR ADMIN (OPTIONAL)": ["ለአስተዳዳሪ ማስታወሻ (አማራጭ)", "YAADANNOO BULCHAA (FILANNOO)"], "SUBMITTING…": ["በማስገባት ላይ…", "GALCHAA JIRA…"], "SUBMIT EXAM FOR AI REVIEW": ["ለAI ግምገማ ፈተና ያስገቡ", "QORMAATA GAMAAGAMA AI'F GALCHAA"],
+  "Set Exam Standards": ["የፈተና መስፈርቶችን ያዘጋጁ", "Ulaagaalee Qormaataa Muraa"], "Add the official grade and subject expectations. The AI uses these as its primary reference.": ["ይፋዊ የክፍልና የትምህርት መጠበቂያዎችን ያክሉ። AI እነዚህን እንደ ዋና መመሪያ ይጠቀማል።", "Eegumsa kutaa fi barnootaa mootummaa galchaa. AI kana akka wabii jalqabaatti fayyadama."], "STANDARD TITLE *": ["የመስፈርት ርዕስ *", "MATA DUREE ULAAGAA *"], "CURRICULUM / QUALITY STANDARD *": ["ሥርዓተ ትምህርት / የጥራት መስፈርት *", "BARNOOTA / ULAAGAA QULQULLINAA *"], "Topics, learning outcomes, expected competencies…": ["ርዕሶች፣ የትምህርት ውጤቶች፣ የሚጠበቁ ብቃቶች…", "Mata dureewwan, bu'aa barnootaa, dandeettii eegamu…"], "MARKING GUIDELINES": ["የውጤት አሰጣጥ መመሪያ", "Qajeelfama Madaallii"], "SAVE STANDARD": ["መስፈርቱን አስቀምጥ", "ULAAGAA KUSI"],
+  "Administrator Exam Review": ["የአስተዳዳሪ የፈተና ግምገማ", "Gamaagama Qormaataa Bulchaa"], "Only administrators can see the AI evaluation report and make the official decision.": ["የAI ግምገማ ሪፖርትን ማየትና ይፋዊ ውሳኔ መስጠት የሚችሉት አስተዳዳሪዎች ብቻ ናቸው።", "Bulchitoonni qofa gabaasa AI ilaaluu fi murtii kennuu danda'u."], "OPEN EXAM FILE": ["የፈተና ፋይል ክፈት", "FAAYILII QORMAATAA BANII"], "RE-RUN AI EVALUATION": ["AI ግምገማን እንደገና አስኪድ", "GAMAAGAMA AI IRRA DEEBII"], "RUN AI EVALUATION": ["AI ግምገማ አስኪድ", "GAMAAGAMA AI GAGGEESSI"], "VIEW AI REPORT": ["የAI ሪፖርት ይመልከቱ", "GABAASA AI ILAALAA"], "Administrator decision:": ["የአስተዳዳሪ ውሳኔ:", "Murtii bulchaa:"], "No teacher exam submissions yet.": ["እስካሁን የመምህር ፈተና አልቀረበም።", "Hanga ammaatti qormaanni barsiisaa hin galmoofne."], "My Exam Submissions": ["የእኔ የፈተና ማስገቢያዎች", "Galmeewwan Qormaataa Koo"], "You have not submitted an examination paper yet.": ["እስካሁን ፈተና አላስገቡም።", "Hanga ammaatti qormaata hin galchine."],
+  "Library Resources": ["የቤተ መጻሕፍት ግብዓቶች", "Qabeenya Mana Kitaabaa"], "REFRESH": ["አድስ", "HAAROMSI"], "Welcome,": ["እንኳን ደህና መጡ፣", "Baga nagaan dhuftan,"], "OPEN / DOWNLOAD": ["ክፈት / አውርድ", "BANII / BUUSI"], "UNPUBLISH": ["ህትመት አቁም", "MAXXANSA DHAABI"], "PUBLISH": ["አትም", "MAXXANSI"], "No resources match your search. Try another category or file name.": ["ከፍለጋዎ ጋር የሚዛመድ ግብዓት የለም። ሌላ ምድብ ወይም የፋይል ስም ይሞክሩ።", "Qabeenyi barbaacha keessan waliin wal hin simu. Ramaddii ykn maqaa faayilii biraa yaalaa."], "Saved Examination Standards": ["የተቀመጡ የፈተና መስፈርቶች", "Ulaagaalee Qormaataa Kuufaman"], "Private AI Examination Report": ["የግል AI የፈተና ሪፖርት", "Gabaasa Qormaataa AI Dhuunfaa"], "CLOSE": ["ዝጋ", "CUNI"], "Score:": ["ውጤት:", "Qabxii:"], "Decision:": ["ውሳኔ:", "Murtii:"], "ADMINISTRATOR NOTES": ["የአስተዳዳሪ ማስታወሻዎች", "YAADANNOO BULCHAA"], "Optional review notes": ["አማራጭ የግምገማ ማስታወሻዎች", "Yaadannoo gamaagamaa filannoo"], "APPROVE EXAM": ["ፈተናውን አጽድቅ", "QORMAATA MIRKANEESSI"], "REQUEST REVISION": ["እንዲሻሻል ጠይቅ", "FOYYA'IIN GAافADHI"], "REJECT": ["ውድቅ አድርግ", "DIDDI"], "Loading academic workspace…": ["የትምህርት ሥራ ቦታ በመጫን ላይ…", "Iddoo hojii barnootaa fe'aa jira…"],
+  "Academics": ["ትምህርት", "Barnoota"], "General Knowledge": ["አጠቃላይ እውቀት", "Beekumsa Waliigalaa"], "Science": ["ሳይንስ", "Saayinsii"], "Business Knowledge": ["የንግድ እውቀት", "Beekumsa Daldalaa"], "Inspiration": ["መነሳሳት", "Kaka'umsa"], "Psychology": ["ሥነ ልቦና", "Xiinsammuu"], "book": ["መጽሐፍ", "Kitaaba"], "reference": ["ማጣቀሻ", "Wabii"], "sample questions": ["ናሙና ጥያቄዎች", "Gaaffilee Fakkeenyaa"], "past paper": ["ያለፈ ፈተና", "Qormaata Darbe"], "lesson note": ["የትምህርት ማስታወሻ", "Yaadannoo Barnootaa"], "other": ["ሌላ", "Kan Biraa"], "General / All grades": ["አጠቃላይ / ሁሉም ክፍሎች", "Waliigalaa / Kutaa hunda"]
+};
+function academicTranslate(value: string, lang: Lang): string {
+  if (lang === "en") return value;
+  const exact = ACADEMIC_TEXT[value];
+  if (exact) return exact[lang === "am" ? 0 : 1];
+  // Translate embedded status phrases without altering names, uploaded titles or user data.
+  let out = value;
+  for (const [source, pair] of Object.entries(ACADEMIC_TEXT)) {
+    if (source.length > 3 && out.includes(source)) out = out.replaceAll(source, pair[lang === "am" ? 0 : 1]);
+  }
+  return out;
+}
+function AcademicLanguageLayer({ children }: { children: React.ReactNode }) {
+  const { lang } = useLang();
+  const walk = (node: React.ReactNode): React.ReactNode => React.Children.map(node, child => {
+    if (typeof child === "string") return academicTranslate(child, lang);
+    if (!React.isValidElement(child)) return child;
+    const element = child as React.ReactElement<any>;
+    const props: Record<string, any> = {};
+    for (const key of ["placeholder", "title", "aria-label"]) {
+      if (typeof element.props[key] === "string") props[key] = academicTranslate(element.props[key], lang);
+    }
+    return React.cloneElement(element, props, walk(element.props.children));
+  });
+  return <>{walk(children)}</>;
+}
 
 export default function PyaAcademicHub({ profile, onBack, onSignOut }: Props) {
   const isAdmin = profile?.role === "admin";
@@ -215,7 +264,7 @@ export default function PyaAcademicHub({ profile, onBack, onSignOut }: Props) {
   };
 
   const studentView = !profile;
-  if (studentView && !studentAccess) return <div style={{ minHeight: "100vh", background: "#080909", color: "#f6f3eb", fontFamily: "'DM Sans',sans-serif" }}>
+  if (studentView && !studentAccess) return <AcademicLanguageLayer><div style={{ minHeight: "100vh", background: "#080909", color: "#f6f3eb", fontFamily: "'DM Sans',sans-serif" }}>
     <div style={{ position: "relative", minHeight: "100vh", display: "grid", placeItems: "center", padding: 24, background: "linear-gradient(90deg,rgba(4,5,4,.94),rgba(4,5,4,.72)),url('/library.jpg') center/cover no-repeat" }}>
       <button onClick={onBack} style={{ ...outlineButton, position: "absolute", top: 24, left: 24 }}> <ArrowLeft size={15} style={{ verticalAlign: "middle", marginRight: 6 }}/> BACK TO ACADEMY</button>
       <div style={{ width: "min(690px,100%)", textAlign: "center", padding: "clamp(25px,5vw,55px)", background: "rgba(8,9,8,.82)", border: "1px solid rgba(217,180,91,.45)", borderRadius: 18, boxShadow: "0 25px 100px #000" }}>
@@ -233,11 +282,11 @@ export default function PyaAcademicHub({ profile, onBack, onSignOut }: Props) {
         {error && <p style={{ color: "#ffb6ae", fontSize: 12, marginTop: 15 }}>{error}</p>}
       </div>
     </div>
-  </div>;
+  </div></AcademicLanguageLayer>;
 
   const allowedSubjects = isTeacher ? subjects.filter(s => assignments.some(a => a.subject_id === s.id)) : subjects;
   const pageTitle = isAdmin ? "Administrator Academic Workspace" : isTeacher ? "Teacher Academic Workspace" : "Student Digital Library";
-  return <div style={{ minHeight: "100vh", background: "#080909", color: "#f6f3eb", fontFamily: "'DM Sans',sans-serif" }}>
+  return <AcademicLanguageLayer><div style={{ minHeight: "100vh", background: "#080909", color: "#f6f3eb", fontFamily: "'DM Sans',sans-serif" }}>
     <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 15, flexWrap: "wrap", padding: "17px clamp(16px,4vw,55px)", borderBottom: "1px solid rgba(217,180,91,.22)", background: "#0d0f0e", position: "sticky", top: 0, zIndex: 10 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}><div style={{ width: 43, height: 43, borderRadius: 10, display: "grid", placeItems: "center", background: "linear-gradient(140deg,#f8e7aa,#b98b35)", color: "#161109" }}><BookOpen size={24}/></div><div><div style={{ color: "#f0d68d", fontWeight: 800, letterSpacing: 2, fontSize: 12 }}>PRESTIGIOUS YOUTH ACADEMY</div><div style={{ color: "#8e8e84", fontSize: 10, marginTop: 4 }}>{pageTitle}</div></div></div>
       <div style={{ display: "flex", alignItems: "center", gap: 9 }}>{profile?.role === "admin" && <button style={outlineButton} onClick={onBack}><ArrowLeft size={14} style={{ verticalAlign: "middle", marginRight: 5 }}/> DASHBOARD</button>}{profile && <button style={outlineButton} onClick={onSignOut}>SIGN OUT</button>}</div>
@@ -298,6 +347,6 @@ export default function PyaAcademicHub({ profile, onBack, onSignOut }: Props) {
       {selectedReview && <div onClick={()=>setSelectedReview(null)} style={{ position: "fixed", inset: 0, zIndex: 50, background: "#000c", display: "grid", placeItems: "center", padding: 15 }}><div onClick={e=>e.stopPropagation()} style={{ ...panelStyle, width: "min(900px,100%)", maxHeight: "90vh", overflow: "auto", borderColor: "rgba(217,180,91,.6)" }}><div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}><h2 style={titleStyle}>Private AI Examination Report</h2><button style={outlineButton} onClick={()=>setSelectedReview(null)}>CLOSE</button></div><div style={{ color: "#d9b45b", fontSize: 12, marginBottom: 12 }}>Score: {selectedReview.overall_score ?? "—"}/100 • Decision: {selectedReview.decision.replaceAll("_"," ")} • {selectedReview.model_name}</div><pre style={{ whiteSpace: "pre-wrap", color: "#ddd6c5", fontFamily: "inherit", fontSize: 12, lineHeight: 1.75 }}>{JSON.stringify(selectedReview.report, null, 2)}</pre><label style={labelStyle}>ADMINISTRATOR NOTES</label><textarea style={{ ...inputStyle, minHeight: 75 }} value={adminNotes} onChange={e=>setAdminNotes(e.target.value)} placeholder="Optional review notes"/><div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}><button style={goldButton} disabled={busy} onClick={()=>{const s=submissions.find(x=>x.id===selectedReview.submission_id);if(s)void decide(s,"approved")}}>APPROVE EXAM</button><button style={outlineButton} disabled={busy} onClick={()=>{const s=submissions.find(x=>x.id===selectedReview.submission_id);if(s)void decide(s,"revision_requested")}}>REQUEST REVISION</button><button style={{ ...outlineButton, color: "#f19a91", borderColor: "#7b3934" }} disabled={busy} onClick={()=>{const s=submissions.find(x=>x.id===selectedReview.submission_id);if(s)void decide(s,"rejected")}}>REJECT</button></div></div></div>}
       {loading && <div style={{ textAlign: "center", color: "#d9b45b", padding: 20 }}>Loading academic workspace…</div>}
     </main>
-  </div>;
+  </div></AcademicLanguageLayer>;
 }
 
